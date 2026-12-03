@@ -2,15 +2,18 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8">
+  <script>
+    // ▼▼▼ 바로 여기! 아래 따옴표 안에 Apps Script 웹 앱 주소를 붙여넣으세요 ▼▼▼
+    const GAS_URL = "https://script.google.com/macros/s/AKfycbxVOfYWQ1UpjmRJwsErs6QbGpypInWGKUz9fehjrvAPDNqSMAWO9FrLNDBwm-keK1k1aA/exec";
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-  <!-- 아이폰 홈 화면 앱(PWA) 설정 -->
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="경민지 여행">
   <title>경민 ♥ 민지 여행 다이어리</title>
   <style>
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif; -webkit-tap-highlight-color: transparent; }
-    body { margin: 0; background: #FDFBF7; color: #3D352E; padding-bottom: 85px; }
+    body { margin: 0; background: #FDFBF7; color: #3D352E; padding-bottom: 90px; }
     
     .header {
       background: linear-gradient(135deg, #FCEEE9 0%, #F7E1D7 100%);
@@ -32,23 +35,57 @@
     .section.active { display: block; }
 
     .card {
-      background: #fff; border-radius: 14px; padding: 14px; margin-bottom: 10px;
-      border: 1px solid #EFE9E1; position: relative; box-shadow: 0 2px 6px rgba(0,0,0,0.02);
+      background: #fff; border-radius: 16px; padding: 14px; margin-bottom: 11px;
+      border: 1px solid #EFE9E1; position: relative; box-shadow: 0 2px 8px rgba(0,0,0,0.03);
     }
     .form-box {
-      background: #FFF9F6; border: 1px dashed #E08E79; border-radius: 14px; padding: 12px; margin-bottom: 14px;
+      background: #FFF9F6; border: 1px dashed #E08E79; border-radius: 16px; padding: 13px; margin-bottom: 14px;
     }
     input, select, textarea {
-      width: 100%; padding: 10px; margin-bottom: 8px; border: 1px solid #DDD; border-radius: 8px; font-size: 14px; background: #fff;
+      width: 100%; padding: 10px; margin-bottom: 8px; border: 1px solid #DDD; border-radius: 10px; font-size: 14px; background: #fff;
     }
     .row { display: flex; gap: 8px; }
     .btn-main {
       width: 100%; padding: 12px; background: #E08E79; color: #fff; border: none;
-      border-radius: 10px; font-size: 14px; font-weight: bold; cursor: pointer;
+      border-radius: 12px; font-size: 14px; font-weight: bold; cursor: pointer;
     }
     .btn-blue { background: #6B9AC4; }
     .btn-purple { background: #9B7EDE; }
     .btn-green { background: #7FB069; }
+
+    .card-actions { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+    .chip-btn {
+      padding: 5px 10px; border-radius: 8px; font-size: 12px; border: 1px solid #E5DFD7;
+      background: #FAF8F5; color: #3D352E; cursor: pointer; text-decoration: none; display: inline-block;
+    }
+    .chip-btn.edit { background: #FFF5E6; border-color: #F5D5A7; color: #B26A00; }
+    .chip-btn.del { background: #FDECEA; border-color: #F5C2BE; color: #C62828; }
+    .chip-btn.map { background: #EEF6FC; border-color: #C5E0F5; color: #2B6CB0; }
+
+    .souv-card { display: flex; gap: 12px; align-items: flex-start; }
+    .souv-thumb {
+      width: 78px; height: 78px; border-radius: 12px; object-fit: cover;
+      border: 1px solid #EEE; flex-shrink: 0; background: #F8F6FE; cursor: pointer;
+    }
+    .souv-placeholder {
+      width: 78px; height: 78px; border-radius: 12px; border: 1px dashed #D3C6F5;
+      background: #FAF8FF; color: #9B7EDE; display: flex; align-items: center;
+      justify-content: center; font-size: 24px; flex-shrink: 0;
+    }
+    .photo-upload-label {
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 10px; border: 1.5px dashed #9B7EDE; border-radius: 10px;
+      background: #fff; color: #674EA7; font-size: 13px; font-weight: bold;
+      cursor: pointer; margin-bottom: 8px;
+    }
+    #souvPreviewBox { display: none; margin-bottom: 8px; text-align: center; }
+    #souvPreviewImg { max-height: 130px; border-radius: 10px; border: 1px solid #DDD; }
+
+    #photoModal {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8);
+      z-index: 10000; align-items: center; justify-content: center; padding: 20px;
+    }
+    #photoModal img { max-width: 100%; max-height: 85vh; border-radius: 14px; }
 
     .nav {
       position: fixed; bottom: 0; left: 0; right: 0; background: #fff;
@@ -59,7 +96,10 @@
       background: none; border: none; padding: 4px 0; cursor: pointer;
     }
     .nav-item.active { color: #E08E79; font-weight: bold; }
-    #statusBanner { background: #FFF3E0; color: #B55D47; text-align: center; padding: 8px; font-size: 12px; font-weight: bold; display: none; }
+    #statusBanner {
+      position: sticky; top: 0; z-index: 9999;
+      background: #FFF3E0; color: #B55D47; text-align: center; padding: 9px; font-size: 12px; font-weight: bold; display: none;
+    }
     .ai-result { background: #F4F8FB; border: 1px solid #D3E4F2; border-radius: 10px; padding: 12px; margin-top: 10px; white-space: pre-line; font-size: 13px; display: none; }
   </style>
 </head>
@@ -103,7 +143,6 @@
     <button type="button" class="btn-main" onclick="saveSettings()">설정 저장하기</button>
   </div>
 
-  <!-- 1. 계획 -->
   <div id="sec-plan" class="section active">
     <div class="form-box">
       <div class="row">
@@ -125,7 +164,6 @@
     <div id="planList"></div>
   </div>
 
-  <!-- 2. 일정 & 길찾기 -->
   <div id="sec-schedule" class="section">
     <div class="card" style="background:#EFF6FC;">
       <div style="font-weight:bold; margin-bottom:6px; color:#2B6CB0;">🧭 구글 지도 길찾기</div>
@@ -133,6 +171,22 @@
       <input type="text" id="navDest" placeholder="도착지 입력">
       <button type="button" class="btn-main btn-blue" onclick="launchQuickNav()">🗺️ 구글 지도 경로 열기</button>
     </div>
+
+    <div id="editScheduleBox" class="card" style="display:none; border:2px solid #F5A623; background:#FFFDF7;">
+      <div style="font-weight:bold; color:#B26A00; margin-bottom:8px;">✏️ 확정 일정 수정하기</div>
+      <input type="hidden" id="editSchId">
+      <div class="row">
+        <input type="date" id="editSchDate">
+        <input type="time" id="editSchTime">
+      </div>
+      <input type="text" id="editSchPlace" placeholder="장소명">
+      <input type="text" id="editSchMemo" placeholder="메모 / 예약번호">
+      <div class="row">
+        <button type="button" class="btn-sm" style="flex:1;" onclick="cancelEditSchedule()">취소</button>
+        <button type="button" class="btn-main" style="flex:2; background:#F5A623;" onclick="submitEditSchedule()">수정 내용 저장</button>
+      </div>
+    </div>
+
     <div class="form-box">
       <div class="row">
         <input type="date" id="schDate">
@@ -145,10 +199,10 @@
     <div id="scheduleList"></div>
   </div>
 
-  <!-- 3. 기념품 -->
   <div id="sec-souvenir" class="section">
     <div class="form-box" style="background:#F8F6FE; border-color:#9B7EDE;">
-      <input type="text" id="souvWhere" placeholder="구매처 / 일정 (예: 하카타역)">
+      <div style="font-weight:bold; font-size:14px; color:#674EA7; margin-bottom:8px;">🎁 기념품 / 쇼핑 리스트 추가</div>
+      <input type="text" id="souvWhere" placeholder="구매처 / 일정 (예: 하카타역, 돈키호테)">
       <div class="row">
         <input type="text" id="souvName" placeholder="기념품 품목명">
         <input type="text" id="souvWho" style="width:40%;" placeholder="받을 사람">
@@ -157,12 +211,19 @@
         <input type="number" id="souvQty" value="1" style="width:30%;" placeholder="수량">
         <input type="number" id="souvPrice" placeholder="예상 가격">
       </div>
+      <label class="photo-upload-label">
+        📷 기념품 참고 사진 첨부하기 (클릭)
+        <input type="file" id="souvPhotoInput" accept="image/*" style="display:none;" onchange="handlePhotoSelect(event)">
+      </label>
+      <div id="souvPreviewBox">
+        <img id="souvPreviewImg" src="" alt="미리보기"><br>
+        <button type="button" class="chip-btn del" style="margin-top:4px;" onclick="clearPhoto()">사진 지우기</button>
+      </div>
       <button type="button" class="btn-main btn-purple" onclick="saveSouvenir()">+ 기념품 추가</button>
     </div>
     <div id="souvenirList"></div>
   </div>
 
-  <!-- 4. AI번역 -->
   <div id="sec-trans" class="section">
     <div class="form-box" style="background:#F4F8FB; border-color:#6B9AC4;">
       <select id="transLang">
@@ -177,7 +238,6 @@
     </div>
   </div>
 
-  <!-- 5. 경비 -->
   <div id="sec-expense" class="section">
     <div class="card">
       <strong>총 원화 환산: <span id="totalKrw" style="color:#E08E79;">0 원</span></strong>
@@ -197,7 +257,6 @@
     <div id="expenseList"></div>
   </div>
 
-  <!-- 6. 기록 & 체크리스트 -->
   <div id="sec-diary" class="section">
     <div class="form-box">
       <input type="date" id="diaDate">
@@ -214,6 +273,10 @@
   </div>
 </div>
 
+<div id="photoModal" onclick="this.style.display='none'">
+  <img id="photoModalImg" src="" alt="확대 사진">
+</div>
+
 <div class="nav">
   <button type="button" class="nav-item active" onclick="switchTab('plan', this)">🗺️<br>계획</button>
   <button type="button" class="nav-item" onclick="switchTab('schedule', this)">🗓️<br>일정</button>
@@ -224,11 +287,10 @@
 </div>
 
 <script>
-  // ★ 아래 따옴표 안에 방금 복사한 Apps Script 웹 앱 URL을 붙여넣으세요!
-  const GAS_URL = "여기에_앱스스크립트_웹앱_URL_붙여넣기";
-
   let currentUser = '민지';
+  let appData = { settings: {}, plans: [], schedules: [], expenses: [], diaries: [], checklists: [], souvenirs: [] };
   let tripType = '해외', currency = 'JPY', unitRate = 9.2, currentTripTitle = '후쿠오카 커플 여행';
+  let compressedPhotoBase64 = '';
 
   function notify(msg) {
     const b = document.getElementById('statusBanner');
@@ -237,23 +299,36 @@
     setTimeout(() => b.style.display = 'none', 2500);
   }
 
-  async function apiPost(bodyObj) {
-    const res = await fetch(GAS_URL, {
-      method: 'POST',
-      body: JSON.stringify(bodyObj)
-    });
-    const json = await res.json();
-    if (json.status === 'error') throw new Error(json.message);
-    return json.data;
-  }
-
-  async function loadAll() {
-    if (!GAS_URL.startsWith('http')) return notify('GAS_URL을 입력해주세요!');
-    notify('구글 시트와 동기화 중...');
-    const res = await fetch(GAS_URL + '?action=getData');
-    const data = await res.json();
-    renderAll(data);
-    notify('동기화 완료!');
+  function runServer(action, payloadObj, callback) {
+    if (typeof google !== 'undefined' && google.script && google.script.run) {
+      const runner = google.script.run.withSuccessHandler(callback).withFailureHandler(e => notify('오류: ' + e.message));
+      if (action === 'getData') runner.getAllData();
+      else if (action === 'updateSettings') runner.updateSettings(payloadObj.payload);
+      else if (action === 'addItem') runner.addItem(payloadObj.sheetName, payloadObj.rowData);
+      else if (action === 'updateSchedule') runner.updateSchedule(payloadObj.id, payloadObj.rowData);
+      else if (action === 'toggleCheck') runner.toggleCheck(payloadObj.sheetName, payloadObj.id, payloadObj.colIndex, payloadObj.status);
+      else if (action === 'deleteItem') runner.deleteItem(payloadObj.sheetName, payloadObj.id);
+      else if (action === 'callGemini') runner.callGemini(payloadObj.prompt);
+    } else {
+      if (!GAS_URL.startsWith('http')) return notify('맨 위 7번째 줄 GAS_URL에 웹 앱 주소를 먼저 넣어주세요!');
+      if (action === 'getData') {
+        fetch(GAS_URL + '?action=getData')
+          .then(r => r.json())
+          .then(callback)
+          .catch(e => notify('연결 오류: ' + e.message));
+      } else {
+        fetch(GAS_URL, {
+          method: 'POST',
+          body: JSON.stringify({ action, ...payloadObj })
+        })
+          .then(r => r.json())
+          .then(res => {
+            if (res.status === 'error') notify('오류: ' + res.message);
+            else callback(action === 'callGemini' ? res.data.text : res.data);
+          })
+          .catch(e => notify('통신 오류: ' + e.message));
+      }
+    }
   }
 
   function switchTab(tab, btn) {
@@ -275,7 +350,7 @@
     box.style.display = (box.style.display === 'none') ? 'block' : 'none';
   }
 
-  async function saveSettings() {
+  function saveSettings() {
     const tType = document.getElementById('setTripType').value;
     const payload = {
       title: document.getElementById('setTitle').value || '우리의 여행',
@@ -286,8 +361,7 @@
       rate: tType === '국내' ? 1 : (parseFloat(document.getElementById('setRate').value) || 1)
     };
     notify('설정 저장 중...');
-    const d = await apiPost({ action: 'updateSettings', payload });
-    toggleSettingBox(); renderAll(d); notify('설정 저장 완료!');
+    runServer('updateSettings', { payload }, d => { toggleSettingBox(); renderAll(d); notify('설정 저장 완료!'); });
   }
 
   function launchQuickNav() {
@@ -299,37 +373,128 @@
     window.open(url, '_blank');
   }
 
-  async function savePlan() {
+  function savePlan() {
     const place = document.getElementById('planPlace').value.trim();
     if (!place) return notify('장소명을 입력하세요!');
     const row = [document.getElementById('planCat').value, place, document.getElementById('planMemo').value, 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(place), currentUser];
     document.getElementById('planPlace').value = '';
+    document.getElementById('planMemo').value = '';
     notify('저장 중...');
-    const d = await apiPost({ action: 'addItem', sheetName: '계획', rowData: row });
-    renderAll(d); notify('저장 완료!');
+    runServer('addItem', { sheetName: '계획', rowData: row }, d => { renderAll(d); notify('저장 완료!'); });
   }
 
-  async function saveSchedule() {
+  function saveSchedule() {
     const place = document.getElementById('schPlace').value.trim();
     if (!place) return notify('장소명을 입력하세요!');
     const row = [document.getElementById('schDate').value, document.getElementById('schTime').value, place, document.getElementById('schMemo').value, 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(place), currentUser];
     document.getElementById('schPlace').value = '';
+    document.getElementById('schMemo').value = '';
     notify('일정 저장 중...');
-    const d = await apiPost({ action: 'addItem', sheetName: '일정', rowData: row });
-    renderAll(d); notify('일정 저장 완료!');
+    runServer('addItem', { sheetName: '일정', rowData: row }, d => { renderAll(d); notify('일정 저장 완료!'); });
   }
 
-  async function saveSouvenir() {
+  function openEditSchedule(id) {
+    const item = (appData.schedules || []).find(s => s.ID === id);
+    if (!item) return;
+    document.getElementById('editSchId').value = item.ID;
+    document.getElementById('editSchDate').value = String(item['날짜'] || '').slice(0, 10);
+    document.getElementById('editSchTime').value = item['시간'] || '';
+    document.getElementById('editSchPlace').value = item['장소명'] || '';
+    document.getElementById('editSchMemo').value = item['메모/예약정보'] || '';
+    const box = document.getElementById('editScheduleBox');
+    box.style.display = 'block';
+    box.scrollIntoView({ behavior: 'smooth' });
+  }
+
+  function cancelEditSchedule() {
+    document.getElementById('editScheduleBox').style.display = 'none';
+  }
+
+  function submitEditSchedule() {
+    const id = document.getElementById('editSchId').value;
+    const place = document.getElementById('editSchPlace').value.trim();
+    if (!place) return notify('장소명을 입력하세요!');
+    const rowData = [
+      document.getElementById('editSchDate').value,
+      document.getElementById('editSchTime').value,
+      place,
+      document.getElementById('editSchMemo').value,
+      'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(place),
+      currentUser
+    ];
+    notify('일정 수정 중...');
+    runServer('updateSchedule', { id, rowData }, d => {
+      cancelEditSchedule();
+      renderAll(d);
+      notify('일정이 수정되었습니다!');
+    });
+  }
+
+  function handlePhotoSelect(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      const img = new Image();
+      img.onload = function() {
+        const canvas = document.createElement('canvas');
+        const maxSize = 360;
+        let w = img.width, h = img.height;
+        if (w > h && w > maxSize) { h *= maxSize / w; w = maxSize; }
+        else if (h > maxSize) { w *= maxSize / h; h = maxSize; }
+        canvas.width = w;
+        canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        compressedPhotoBase64 = canvas.toDataURL('image/jpeg', 0.65);
+        document.getElementById('souvPreviewImg').src = compressedPhotoBase64;
+        document.getElementById('souvPreviewBox').style.display = 'block';
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function clearPhoto() {
+    compressedPhotoBase64 = '';
+    document.getElementById('souvPhotoInput').value = '';
+    document.getElementById('souvPreviewBox').style.display = 'none';
+  }
+
+  function saveSouvenir() {
     const name = document.getElementById('souvName').value.trim();
     if (!name) return notify('기념품명을 입력하세요!');
-    const row = [currentTripTitle, document.getElementById('souvWhere').value || '자유쇼핑', name, document.getElementById('souvWho').value || '선물', document.getElementById('souvQty').value || 1, document.getElementById('souvPrice').value || 0, 'FALSE', currentUser];
+    const row = [
+      currentTripTitle,
+      document.getElementById('souvWhere').value || '자유쇼핑',
+      name,
+      document.getElementById('souvWho').value || '선물',
+      document.getElementById('souvQty').value || 1,
+      document.getElementById('souvPrice').value || 0,
+      'FALSE',
+      currentUser,
+      compressedPhotoBase64
+    ];
     document.getElementById('souvName').value = '';
+    clearPhoto();
     notify('기념품 저장 중...');
-    const d = await apiPost({ action: 'addItem', sheetName: '기념품', rowData: row });
-    renderAll(d); notify('기념품 추가 완료!');
+    runServer('addItem', { sheetName: '기념품', rowData: row }, d => { renderAll(d); notify('기념품 추가 완료!'); });
   }
 
-  async function saveExpense() {
+  function showBigPhoto(src) {
+    document.getElementById('photoModalImg').src = src;
+    document.getElementById('photoModal').style.display = 'flex';
+  }
+
+  function toggleSouvDone(id, checked) {
+    runServer('toggleCheck', { sheetName: '기념품', id, colIndex: 8, status: checked ? 'TRUE' : 'FALSE' }, renderAll);
+  }
+
+  function delRow(sheetName, id) {
+    notify('삭제 중...');
+    runServer('deleteItem', { sheetName, id }, d => { renderAll(d); notify('삭제 완료'); });
+  }
+
+  function saveExpense() {
     const title = document.getElementById('expTitle').value.trim();
     if (!title) return notify('사용 내역을 입력하세요!');
     const val = parseFloat(document.getElementById('expAmount').value) || 0;
@@ -337,51 +502,47 @@
     document.getElementById('expTitle').value = '';
     document.getElementById('expAmount').value = '';
     notify('지출 저장 중...');
-    const d = await apiPost({ action: 'addItem', sheetName: '가계부', rowData: row });
-    renderAll(d); notify('지출 기록 완료!');
+    runServer('addItem', { sheetName: '가계부', rowData: row }, d => { renderAll(d); notify('지출 기록 완료!'); });
   }
 
-  async function saveDiary() {
+  function saveDiary() {
     const title = document.getElementById('diaTitle').value.trim();
     if (!title) return notify('제목을 입력하세요!');
     const row = [document.getElementById('diaDate').value, title, document.getElementById('diaContent').value, '⭐⭐⭐⭐⭐', currentUser];
     document.getElementById('diaTitle').value = '';
     document.getElementById('diaContent').value = '';
     notify('일기 저장 중...');
-    const d = await apiPost({ action: 'addItem', sheetName: '다이어리', rowData: row });
-    renderAll(d); notify('일기 저장 완료!');
+    runServer('addItem', { sheetName: '다이어리', rowData: row }, d => { renderAll(d); notify('일기 저장 완료!'); });
   }
 
-  async function saveCheck() {
+  function saveCheck() {
     const item = document.getElementById('chkItem').value.trim();
     if (!item) return notify('품목을 입력하세요!');
     const row = ['필수/준비물', item, 'FALSE', currentUser];
     document.getElementById('chkItem').value = '';
     notify('추가 중...');
-    const d = await apiPost({ action: 'addItem', sheetName: '체크리스트', rowData: row });
-    renderAll(d); notify('추가 완료!');
+    runServer('addItem', { sheetName: '체크리스트', rowData: row }, d => { renderAll(d); notify('추가 완료!'); });
   }
 
-  async function askAiPlan() {
+  function askAiPlan() {
     const q = document.getElementById('aiPlanPrompt').value.trim();
     if (!q) return notify('질문을 입력하세요!');
     const box = document.getElementById('aiPlanResult');
     box.style.display = 'block'; box.innerText = '코스 생성 중...';
-    const res = await apiPost({ action: 'callGemini', prompt: '커플 여행 코스 추천: ' + q });
-    box.innerText = res.text;
+    runServer('callGemini', { prompt: '커플 여행 코스 추천: ' + q }, t => box.innerText = t);
   }
 
-  async function runTranslate() {
+  function runTranslate() {
     const q = document.getElementById('transInput').value.trim();
     if (!q) return notify('번역할 문장을 입력하세요!');
     const box = document.getElementById('transResult');
     box.style.display = 'block'; box.innerText = '번역 중...';
-    const res = await apiPost({ action: 'callGemini', prompt: document.getElementById('transLang').value + '로 자연스럽게 번역하고 한글 발음 표기해줘: ' + q });
-    box.innerText = res.text;
+    runServer('callGemini', { prompt: document.getElementById('transLang').value + '로 자연스럽게 번역하고 한글 발음 표기해줘: ' + q }, t => box.innerText = t);
   }
 
   function renderAll(data) {
     if (!data) return;
+    appData = data;
     const s = data.settings || {};
     currentTripTitle = s['여행제목'] || '경민 ♥ 민지 여행 다이어리';
     tripType = s['여행구분'] || '해외';
@@ -392,9 +553,57 @@
     document.getElementById('tripDate').innerText = (s['출발일'] || '') + ' ~ ' + (s['종료일'] || '');
     document.getElementById('tripTypeBadge').innerText = tripType === '국내' ? '🚗 국내여행 (KRW)' : '✈️ 해외여행 (' + currency + ')';
 
-    document.getElementById('planList').innerHTML = (data.plans || []).map(i => `<div class="card"><strong>${i['장소명']}</strong> (${i['작성자']})<br><small>${i['메모/추천메뉴'] || ''}</small></div>`).join('');
-    document.getElementById('scheduleList').innerHTML = (data.schedules || []).map(i => `<div class="card"><strong>${i['날짜']} ${i['시간']} - ${i['장소명']}</strong><br><small>${i['메모/예약정보'] || ''}</small></div>`).join('');
-    document.getElementById('souvenirList').innerHTML = (data.souvenirs || []).map(i => `<div class="card"><strong>🎁 ${i['기념품명']} (${i['수량']}개)</strong> - ${i['받을사람']}<br><small>구매처: ${i['구매처/일정']} / 예상 ${i['예상가격']}</small></div>`).join('');
+    document.getElementById('planList').innerHTML = (data.plans || []).map(i => `
+      <div class="card">
+        <strong>${i['장소명']}</strong> <small style="color:#888;">(${i['작성자']})</small><br>
+        <small>${i['메모/추천메뉴'] || ''}</small>
+        <div class="card-actions">
+          <a class="chip-btn map" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(i['장소명'])}" target="_blank">📍 지도</a>
+          <button type="button" class="chip-btn del" onclick="delRow('계획', '${i.ID}')">삭제</button>
+        </div>
+      </div>
+    `).join('');
+
+    const sortedSch = [...(data.schedules || [])].sort((a, b) => (String(a['날짜']) + String(a['시간'])).localeCompare(String(b['날짜']) + String(b['시간'])));
+    document.getElementById('scheduleList').innerHTML = sortedSch.map(i => `
+      <div class="card">
+        <div style="font-size:12px; color:#E08E79; font-weight:bold;">${i['날짜']} ${i['시간']} · ${i['작성자']}</div>
+        <div style="font-size:16px; font-weight:bold; margin:3px 0;">${i['장소명']}</div>
+        <div style="font-size:13px; color:#777;">${i['메모/예약정보'] || ''}</div>
+        <div class="card-actions">
+          <a class="chip-btn map" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(i['장소명'])}" target="_blank">📍 지도</a>
+          <button type="button" class="chip-btn edit" onclick="openEditSchedule('${i.ID}')">✏️ 수정</button>
+          <button type="button" class="chip-btn del" onclick="delRow('일정', '${i.ID}')">삭제</button>
+        </div>
+      </div>
+    `).join('');
+
+    document.getElementById('souvenirList').innerHTML = (data.souvenirs || []).map(i => {
+      const done = String(i['구매완료']).toUpperCase() === 'TRUE';
+      const photo = i['사진'] || '';
+      return `
+        <div class="card souv-card" style="opacity:${done ? '0.6' : '1'};">
+          ${photo && photo.startsWith('data:image')
+            ? `<img src="${photo}" class="souv-thumb" onclick="showBigPhoto('${photo}')" alt="기념품">`
+            : `<div class="souv-placeholder">🎁</div>`}
+          <div style="flex:1;">
+            <div style="font-size:11px; color:#674EA7; font-weight:bold;">📍 ${i['구매처/일정'] || '쇼핑'} · ${i['여행명'] || ''}</div>
+            <div style="font-size:15px; font-weight:bold; margin:3px 0; text-decoration:${done ? 'line-through' : 'none'};">
+              ${i['기념품명']} <span style="color:#E08E79;">(${i['수량']}개)</span>
+            </div>
+            <div style="font-size:12px; color:#777;">
+              대상: ${i['받을사람']} · 예상 ${i['예상가격']} ${currency} (${i['담당자']})
+            </div>
+            <div class="card-actions">
+              <label class="chip-btn" style="background:#F0F7EE; color:#2F6B25;">
+                <input type="checkbox" ${done ? 'checked' : ''} onchange="toggleSouvDone('${i.ID}', this.checked)"> 구매완료
+              </label>
+              <button type="button" class="chip-btn del" onclick="delRow('기념품', '${i.ID}')">삭제</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
     
     let sumKrw = 0;
     document.getElementById('expenseList').innerHTML = (data.expenses || []).map(i => {
@@ -408,7 +617,10 @@
     document.getElementById('checkList').innerHTML = (data.checklists || []).map(i => `<div class="card">✅ ${i['품목']} (${i['담당자']})</div>`).join('');
   }
 
-  window.onload = loadAll;
+  window.onload = function() {
+    notify('데이터 불러오는 중...');
+    runServer('getData', {}, renderAll);
+  };
 </script>
 </body>
 </html>
