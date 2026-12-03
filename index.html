@@ -1,1 +1,414 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <!-- 아이폰 홈 화면 앱(PWA) 설정 -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="경민지 여행">
+  <title>경민 ♥ 민지 여행 다이어리</title>
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { margin: 0; background: #FDFBF7; color: #3D352E; padding-bottom: 85px; }
+    
+    .header {
+      background: linear-gradient(135deg, #FCEEE9 0%, #F7E1D7 100%);
+      padding: 20px 16px 16px; border-bottom: 1px solid #EFE9E1;
+      border-bottom-left-radius: 22px; border-bottom-right-radius: 22px;
+    }
+    .header-top { display: flex; justify-content: space-between; align-items: center; }
+    .badge { background: #E08E79; color: #fff; padding: 4px 11px; border-radius: 14px; font-size: 12px; font-weight: bold; }
+    .btn-sm { background: #fff; border: 1px solid #DDD; padding: 6px 12px; border-radius: 10px; font-size: 12px; font-weight: bold; cursor: pointer; }
+    .trip-title { font-size: 20px; font-weight: bold; margin: 8px 0 2px; }
+    .trip-date { font-size: 13px; color: #777; }
+    
+    .user-switch { display: flex; gap: 8px; margin-top: 10px; }
+    .user-btn { flex: 1; padding: 8px; border: 1.5px solid #DDD; border-radius: 10px; background: #fff; font-size: 13px; cursor: pointer; }
+    .user-btn.active { border-color: #E08E79; background: #FFF5F2; font-weight: bold; color: #B55D47; }
 
+    .container { padding: 14px; max-width: 600px; margin: 0 auto; }
+    .section { display: none; }
+    .section.active { display: block; }
+
+    .card {
+      background: #fff; border-radius: 14px; padding: 14px; margin-bottom: 10px;
+      border: 1px solid #EFE9E1; position: relative; box-shadow: 0 2px 6px rgba(0,0,0,0.02);
+    }
+    .form-box {
+      background: #FFF9F6; border: 1px dashed #E08E79; border-radius: 14px; padding: 12px; margin-bottom: 14px;
+    }
+    input, select, textarea {
+      width: 100%; padding: 10px; margin-bottom: 8px; border: 1px solid #DDD; border-radius: 8px; font-size: 14px; background: #fff;
+    }
+    .row { display: flex; gap: 8px; }
+    .btn-main {
+      width: 100%; padding: 12px; background: #E08E79; color: #fff; border: none;
+      border-radius: 10px; font-size: 14px; font-weight: bold; cursor: pointer;
+    }
+    .btn-blue { background: #6B9AC4; }
+    .btn-purple { background: #9B7EDE; }
+    .btn-green { background: #7FB069; }
+
+    .nav {
+      position: fixed; bottom: 0; left: 0; right: 0; background: #fff;
+      display: flex; border-top: 1px solid #E5DFD7; padding: 8px 0 env(safe-area-inset-bottom); z-index: 9999;
+    }
+    .nav-item {
+      flex: 1; text-align: center; font-size: 11px; color: #777;
+      background: none; border: none; padding: 4px 0; cursor: pointer;
+    }
+    .nav-item.active { color: #E08E79; font-weight: bold; }
+    #statusBanner { background: #FFF3E0; color: #B55D47; text-align: center; padding: 8px; font-size: 12px; font-weight: bold; display: none; }
+    .ai-result { background: #F4F8FB; border: 1px solid #D3E4F2; border-radius: 10px; padding: 12px; margin-top: 10px; white-space: pre-line; font-size: 13px; display: none; }
+  </style>
+</head>
+<body>
+
+<div id="statusBanner"></div>
+
+<div class="header">
+  <div class="header-top">
+    <span class="badge" id="tripTypeBadge">✈️ 해외여행 (JPY)</span>
+    <button type="button" class="btn-sm" onclick="toggleSettingBox()">⚙️ 여행 설정</button>
+  </div>
+  <div class="trip-title" id="tripTitle">경민 ♥ 민지 여행 다이어리</div>
+  <div class="trip-date" id="tripDate">2027-02-23 ~ 2027-02-26</div>
+  <div class="user-switch">
+    <button type="button" class="user-btn active" id="btnMj" onclick="setUser('민지')">🍑 민지 모드</button>
+    <button type="button" class="user-btn" id="btnGm" onclick="setUser('경민')">🌿 경민 모드</button>
+  </div>
+</div>
+
+<div class="container">
+  <div id="settingBox" class="card" style="display:none; border:2px solid #E08E79;">
+    <div style="font-weight:bold; margin-bottom:8px;">⚙️ 여행 기본 설정</div>
+    <input type="text" id="setTitle" placeholder="여행 제목">
+    <div class="row">
+      <input type="date" id="setStart">
+      <input type="date" id="setEnd">
+    </div>
+    <select id="setTripType">
+      <option value="해외">✈️ 해외 여행 (현지 통화 → 원화 환산)</option>
+      <option value="국내">🚗 국내 여행 (한국 원화 KRW)</option>
+    </select>
+    <div class="row">
+      <select id="setCurrency">
+        <option value="JPY">🇯🇵 일본 엔 (JPY)</option>
+        <option value="THB">🇹🇭 태국 바트 (THB)</option>
+        <option value="USD">🇺🇸 미국 달러 (USD)</option>
+      </select>
+      <input type="number" step="0.001" id="setRate" placeholder="1단위당 원화 환율 (예: 9.2)">
+    </div>
+    <button type="button" class="btn-main" onclick="saveSettings()">설정 저장하기</button>
+  </div>
+
+  <!-- 1. 계획 -->
+  <div id="sec-plan" class="section active">
+    <div class="form-box">
+      <div class="row">
+        <select id="planCat" style="width:36%;">
+          <option value="🍜 맛집/카페">🍜 맛집/카페</option>
+          <option value="🎡 관광/명소">🎡 관광/명소</option>
+          <option value="🛍️ 쇼핑">🛍️ 쇼핑</option>
+        </select>
+        <input type="text" id="planPlace" placeholder="가고 싶은 장소명">
+      </div>
+      <input type="text" id="planMemo" placeholder="메모 / 추천메뉴">
+      <button type="button" class="btn-main" onclick="savePlan()">+ 계획 저장</button>
+    </div>
+    <div class="card">
+      <input type="text" id="aiPlanPrompt" placeholder="AI 코스 추천 질문 입력">
+      <button type="button" class="btn-main btn-blue" onclick="askAiPlan()">✨ Gemini 코스 추천</button>
+      <div class="ai-result" id="aiPlanResult"></div>
+    </div>
+    <div id="planList"></div>
+  </div>
+
+  <!-- 2. 일정 & 길찾기 -->
+  <div id="sec-schedule" class="section">
+    <div class="card" style="background:#EFF6FC;">
+      <div style="font-weight:bold; margin-bottom:6px; color:#2B6CB0;">🧭 구글 지도 길찾기</div>
+      <input type="text" id="navOrigin" placeholder="출발지 (비우면 현재 위치)">
+      <input type="text" id="navDest" placeholder="도착지 입력">
+      <button type="button" class="btn-main btn-blue" onclick="launchQuickNav()">🗺️ 구글 지도 경로 열기</button>
+    </div>
+    <div class="form-box">
+      <div class="row">
+        <input type="date" id="schDate">
+        <input type="time" id="schTime">
+      </div>
+      <input type="text" id="schPlace" placeholder="확정 장소명">
+      <input type="text" id="schMemo" placeholder="메모 / 예약번호">
+      <button type="button" class="btn-main" onclick="saveSchedule()">+ 확정 일정 등록</button>
+    </div>
+    <div id="scheduleList"></div>
+  </div>
+
+  <!-- 3. 기념품 -->
+  <div id="sec-souvenir" class="section">
+    <div class="form-box" style="background:#F8F6FE; border-color:#9B7EDE;">
+      <input type="text" id="souvWhere" placeholder="구매처 / 일정 (예: 하카타역)">
+      <div class="row">
+        <input type="text" id="souvName" placeholder="기념품 품목명">
+        <input type="text" id="souvWho" style="width:40%;" placeholder="받을 사람">
+      </div>
+      <div class="row">
+        <input type="number" id="souvQty" value="1" style="width:30%;" placeholder="수량">
+        <input type="number" id="souvPrice" placeholder="예상 가격">
+      </div>
+      <button type="button" class="btn-main btn-purple" onclick="saveSouvenir()">+ 기념품 추가</button>
+    </div>
+    <div id="souvenirList"></div>
+  </div>
+
+  <!-- 4. AI번역 -->
+  <div id="sec-trans" class="section">
+    <div class="form-box" style="background:#F4F8FB; border-color:#6B9AC4;">
+      <select id="transLang">
+        <option value="일본어 (한글 발음 포함)">🇯🇵 일본어 (발음 포함)</option>
+        <option value="태국어 (한글 발음 포함)">🇹🇭 태국어 (발음 포함)</option>
+        <option value="영어">🇺🇸 영어</option>
+        <option value="한국어">🇰🇷 외국어 → 한국어</option>
+      </select>
+      <textarea id="transInput" rows="3" placeholder="번역할 문장 입력"></textarea>
+      <button type="button" class="btn-main btn-blue" onclick="runTranslate()">✨ Gemini 번역하기</button>
+      <div class="ai-result" id="transResult"></div>
+    </div>
+  </div>
+
+  <!-- 5. 경비 -->
+  <div id="sec-expense" class="section">
+    <div class="card">
+      <strong>총 원화 환산: <span id="totalKrw" style="color:#E08E79;">0 원</span></strong>
+    </div>
+    <div class="form-box">
+      <div class="row">
+        <input type="date" id="expDate">
+        <select id="expMethod">
+          <option value="카드">💳 카드</option>
+          <option value="현금">💵 현금</option>
+        </select>
+      </div>
+      <input type="text" id="expTitle" placeholder="사용 내역">
+      <input type="number" id="expAmount" placeholder="금액 입력">
+      <button type="button" class="btn-main" onclick="saveExpense()">+ 지출 기록</button>
+    </div>
+    <div id="expenseList"></div>
+  </div>
+
+  <!-- 6. 기록 & 체크리스트 -->
+  <div id="sec-diary" class="section">
+    <div class="form-box">
+      <input type="date" id="diaDate">
+      <input type="text" id="diaTitle" placeholder="일기 제목">
+      <textarea id="diaContent" rows="2" placeholder="내용"></textarea>
+      <button type="button" class="btn-main" onclick="saveDiary()">+ 일기 저장</button>
+    </div>
+    <div id="diaryList"></div>
+    <div class="form-box" style="background:#F9FBF7; border-color:#7FB069;">
+      <input type="text" id="chkItem" placeholder="준비물 품목">
+      <button type="button" class="btn-main btn-green" onclick="saveCheck()">+ 준비물 추가</button>
+    </div>
+    <div id="checkList"></div>
+  </div>
+</div>
+
+<div class="nav">
+  <button type="button" class="nav-item active" onclick="switchTab('plan', this)">🗺️<br>계획</button>
+  <button type="button" class="nav-item" onclick="switchTab('schedule', this)">🗓️<br>일정</button>
+  <button type="button" class="nav-item" onclick="switchTab('souvenir', this)">🎁<br>기념품</button>
+  <button type="button" class="nav-item" onclick="switchTab('trans', this)">🌐<br>AI번역</button>
+  <button type="button" class="nav-item" onclick="switchTab('expense', this)">💴<br>경비</button>
+  <button type="button" class="nav-item" onclick="switchTab('diary', this)">📔<br>기록</button>
+</div>
+
+<script>
+  // ★ 아래 따옴표 안에 방금 복사한 Apps Script 웹 앱 URL을 붙여넣으세요!
+  const GAS_URL = "여기에_앱스스크립트_웹앱_URL_붙여넣기";
+
+  let currentUser = '민지';
+  let tripType = '해외', currency = 'JPY', unitRate = 9.2, currentTripTitle = '후쿠오카 커플 여행';
+
+  function notify(msg) {
+    const b = document.getElementById('statusBanner');
+    b.style.display = 'block';
+    b.innerText = msg;
+    setTimeout(() => b.style.display = 'none', 2500);
+  }
+
+  async function apiPost(bodyObj) {
+    const res = await fetch(GAS_URL, {
+      method: 'POST',
+      body: JSON.stringify(bodyObj)
+    });
+    const json = await res.json();
+    if (json.status === 'error') throw new Error(json.message);
+    return json.data;
+  }
+
+  async function loadAll() {
+    if (!GAS_URL.startsWith('http')) return notify('GAS_URL을 입력해주세요!');
+    notify('구글 시트와 동기화 중...');
+    const res = await fetch(GAS_URL + '?action=getData');
+    const data = await res.json();
+    renderAll(data);
+    notify('동기화 완료!');
+  }
+
+  function switchTab(tab, btn) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+    document.getElementById('sec-' + tab).classList.add('active');
+    btn.classList.add('active');
+  }
+
+  function setUser(name) {
+    currentUser = name;
+    document.getElementById('btnMj').classList.toggle('active', name === '민지');
+    document.getElementById('btnGm').classList.toggle('active', name === '경민');
+    notify(name + ' 모드 선택됨');
+  }
+
+  function toggleSettingBox() {
+    const box = document.getElementById('settingBox');
+    box.style.display = (box.style.display === 'none') ? 'block' : 'none';
+  }
+
+  async function saveSettings() {
+    const tType = document.getElementById('setTripType').value;
+    const payload = {
+      title: document.getElementById('setTitle').value || '우리의 여행',
+      startDate: document.getElementById('setStart').value,
+      endDate: document.getElementById('setEnd').value,
+      tripType: tType,
+      currency: tType === '국내' ? 'KRW' : document.getElementById('setCurrency').value,
+      rate: tType === '국내' ? 1 : (parseFloat(document.getElementById('setRate').value) || 1)
+    };
+    notify('설정 저장 중...');
+    const d = await apiPost({ action: 'updateSettings', payload });
+    toggleSettingBox(); renderAll(d); notify('설정 저장 완료!');
+  }
+
+  function launchQuickNav() {
+    const dest = document.getElementById('navDest').value.trim();
+    if (!dest) return notify('도착지를 입력하세요!');
+    const orig = document.getElementById('navOrigin').value.trim();
+    let url = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(dest) + '&travelmode=transit';
+    if (orig) url += '&origin=' + encodeURIComponent(orig);
+    window.open(url, '_blank');
+  }
+
+  async function savePlan() {
+    const place = document.getElementById('planPlace').value.trim();
+    if (!place) return notify('장소명을 입력하세요!');
+    const row = [document.getElementById('planCat').value, place, document.getElementById('planMemo').value, 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(place), currentUser];
+    document.getElementById('planPlace').value = '';
+    notify('저장 중...');
+    const d = await apiPost({ action: 'addItem', sheetName: '계획', rowData: row });
+    renderAll(d); notify('저장 완료!');
+  }
+
+  async function saveSchedule() {
+    const place = document.getElementById('schPlace').value.trim();
+    if (!place) return notify('장소명을 입력하세요!');
+    const row = [document.getElementById('schDate').value, document.getElementById('schTime').value, place, document.getElementById('schMemo').value, 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(place), currentUser];
+    document.getElementById('schPlace').value = '';
+    notify('일정 저장 중...');
+    const d = await apiPost({ action: 'addItem', sheetName: '일정', rowData: row });
+    renderAll(d); notify('일정 저장 완료!');
+  }
+
+  async function saveSouvenir() {
+    const name = document.getElementById('souvName').value.trim();
+    if (!name) return notify('기념품명을 입력하세요!');
+    const row = [currentTripTitle, document.getElementById('souvWhere').value || '자유쇼핑', name, document.getElementById('souvWho').value || '선물', document.getElementById('souvQty').value || 1, document.getElementById('souvPrice').value || 0, 'FALSE', currentUser];
+    document.getElementById('souvName').value = '';
+    notify('기념품 저장 중...');
+    const d = await apiPost({ action: 'addItem', sheetName: '기념품', rowData: row });
+    renderAll(d); notify('기념품 추가 완료!');
+  }
+
+  async function saveExpense() {
+    const title = document.getElementById('expTitle').value.trim();
+    if (!title) return notify('사용 내역을 입력하세요!');
+    const val = parseFloat(document.getElementById('expAmount').value) || 0;
+    const row = [document.getElementById('expDate').value, title, document.getElementById('expMethod').value, val, Math.round(val * unitRate), currentUser];
+    document.getElementById('expTitle').value = '';
+    document.getElementById('expAmount').value = '';
+    notify('지출 저장 중...');
+    const d = await apiPost({ action: 'addItem', sheetName: '가계부', rowData: row });
+    renderAll(d); notify('지출 기록 완료!');
+  }
+
+  async function saveDiary() {
+    const title = document.getElementById('diaTitle').value.trim();
+    if (!title) return notify('제목을 입력하세요!');
+    const row = [document.getElementById('diaDate').value, title, document.getElementById('diaContent').value, '⭐⭐⭐⭐⭐', currentUser];
+    document.getElementById('diaTitle').value = '';
+    document.getElementById('diaContent').value = '';
+    notify('일기 저장 중...');
+    const d = await apiPost({ action: 'addItem', sheetName: '다이어리', rowData: row });
+    renderAll(d); notify('일기 저장 완료!');
+  }
+
+  async function saveCheck() {
+    const item = document.getElementById('chkItem').value.trim();
+    if (!item) return notify('품목을 입력하세요!');
+    const row = ['필수/준비물', item, 'FALSE', currentUser];
+    document.getElementById('chkItem').value = '';
+    notify('추가 중...');
+    const d = await apiPost({ action: 'addItem', sheetName: '체크리스트', rowData: row });
+    renderAll(d); notify('추가 완료!');
+  }
+
+  async function askAiPlan() {
+    const q = document.getElementById('aiPlanPrompt').value.trim();
+    if (!q) return notify('질문을 입력하세요!');
+    const box = document.getElementById('aiPlanResult');
+    box.style.display = 'block'; box.innerText = '코스 생성 중...';
+    const res = await apiPost({ action: 'callGemini', prompt: '커플 여행 코스 추천: ' + q });
+    box.innerText = res.text;
+  }
+
+  async function runTranslate() {
+    const q = document.getElementById('transInput').value.trim();
+    if (!q) return notify('번역할 문장을 입력하세요!');
+    const box = document.getElementById('transResult');
+    box.style.display = 'block'; box.innerText = '번역 중...';
+    const res = await apiPost({ action: 'callGemini', prompt: document.getElementById('transLang').value + '로 자연스럽게 번역하고 한글 발음 표기해줘: ' + q });
+    box.innerText = res.text;
+  }
+
+  function renderAll(data) {
+    if (!data) return;
+    const s = data.settings || {};
+    currentTripTitle = s['여행제목'] || '경민 ♥ 민지 여행 다이어리';
+    tripType = s['여행구분'] || '해외';
+    currency = tripType === '국내' ? 'KRW' : (s['통화단위'] || 'JPY');
+    unitRate = tripType === '국내' ? 1 : (parseFloat(s['기준환율']) || 9.2);
+
+    document.getElementById('tripTitle').innerText = currentTripTitle;
+    document.getElementById('tripDate').innerText = (s['출발일'] || '') + ' ~ ' + (s['종료일'] || '');
+    document.getElementById('tripTypeBadge').innerText = tripType === '국내' ? '🚗 국내여행 (KRW)' : '✈️ 해외여행 (' + currency + ')';
+
+    document.getElementById('planList').innerHTML = (data.plans || []).map(i => `<div class="card"><strong>${i['장소명']}</strong> (${i['작성자']})<br><small>${i['메모/추천메뉴'] || ''}</small></div>`).join('');
+    document.getElementById('scheduleList').innerHTML = (data.schedules || []).map(i => `<div class="card"><strong>${i['날짜']} ${i['시간']} - ${i['장소명']}</strong><br><small>${i['메모/예약정보'] || ''}</small></div>`).join('');
+    document.getElementById('souvenirList').innerHTML = (data.souvenirs || []).map(i => `<div class="card"><strong>🎁 ${i['기념품명']} (${i['수량']}개)</strong> - ${i['받을사람']}<br><small>구매처: ${i['구매처/일정']} / 예상 ${i['예상가격']}</small></div>`).join('');
+    
+    let sumKrw = 0;
+    document.getElementById('expenseList').innerHTML = (data.expenses || []).map(i => {
+      const k = parseFloat(i['원화환산']) || 0;
+      sumKrw += k;
+      return `<div class="card"><strong>${i['항목']}</strong>: ${i['현지금액(엔)']} ${currency} (약 ${k.toLocaleString()}원)</div>`;
+    }).join('');
+    document.getElementById('totalKrw').innerText = sumKrw.toLocaleString() + ' 원';
+
+    document.getElementById('diaryList').innerHTML = (data.diaries || []).map(i => `<div class="card"><strong>${i['제목']}</strong> (${i['날짜']})<p>${i['내용']}</p></div>`).join('');
+    document.getElementById('checkList').innerHTML = (data.checklists || []).map(i => `<div class="card">✅ ${i['품목']} (${i['담당자']})</div>`).join('');
+  }
+
+  window.onload = loadAll;
+</script>
+</body>
+</html>
