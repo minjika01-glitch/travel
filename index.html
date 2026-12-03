@@ -6,7 +6,8 @@
     // ▼▼▼ 아래 따옴표 안에 Apps Script 웹 앱 주소를 붙여넣으세요 ▼▼▼
     const GAS_URL = "https://script.google.com/macros/s/AKfycbxVOfYWQ1UpjmRJwsErs6QbGpypInWGKUz9fehjrvAPDNqSMAWO9FrLNDBwm-keK1k1aA/exec";
   </script>
-  <!-- 짱구 앱 아이콘 설정 (icon.png 연결) -->
+  <!-- 아이폰 & 갤럭시 짱구 앱 아이콘 설정 -->
+  <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" href="icon.png">
   <link rel="apple-touch-icon" href="icon.png">
   <link rel="apple-touch-icon" sizes="152x152" href="icon.png">
@@ -47,6 +48,12 @@
     .form-box {
       background: #FFF9F6; border: 1px dashed #E08E79; border-radius: 16px; padding: 13px; margin-bottom: 14px;
     }
+    .edit-box {
+      display: none; border: 2px solid #F5A623; background: #FFFDF7;
+      border-radius: 16px; padding: 14px; margin-bottom: 14px;
+    }
+    .edit-title { font-weight: bold; color: #B26A00; margin-bottom: 8px; font-size: 14px; }
+
     input, select, textarea {
       width: 100%; padding: 10px; margin-bottom: 8px; border: 1px solid #DDD; border-radius: 10px; font-size: 14px; background: #fff;
     }
@@ -59,35 +66,50 @@
     .btn-purple { background: #9B7EDE; }
     .btn-green { background: #7FB069; }
     .btn-teal { background: #4A90A4; }
+    .btn-orange { background: #F5A623; }
 
-    .card-actions { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+    /* 통화 선택 탭 스타일 */
+    .cur-tabs {
+      display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 8px;
+      scrollbar-width: none;
+    }
+    .cur-tabs::-webkit-scrollbar { display: none; }
+    .cur-tab {
+      flex: 0 0 auto; padding: 7px 11px; border-radius: 20px; border: 1.5px solid #E2D9CE;
+      background: #fff; font-size: 12.5px; font-weight: bold; color: #666; cursor: pointer;
+    }
+    .cur-tab.active {
+      border-color: #E08E79; background: #E08E79; color: #fff;
+    }
+
+    .rate-info-bar {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 12px; color: #666; background: #FAF6F2; padding: 6px 10px;
+      border-radius: 8px; margin-bottom: 8px;
+    }
+
+    .card-actions { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; align-items: center; }
     .chip-btn {
       padding: 6px 10px; border-radius: 8px; font-size: 12px; border: 1px solid #E5DFD7;
-      background: #FAF8F5; color: #3D352E; cursor: pointer; text-decoration: none; display: inline-block;
+      background: #FAF8F5; color: #3D352E; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 4px;
     }
     .chip-btn.edit { background: #FFF5E6; border-color: #F5D5A7; color: #B26A00; }
     .chip-btn.del { background: #FDECEA; border-color: #F5C2BE; color: #C62828; }
     .chip-btn.map { background: #EEF6FC; border-color: #C5E0F5; color: #2B6CB0; }
     .chip-btn.speak { background: #E8F5E9; border-color: #B9E0BD; color: #2E7D32; font-weight: bold; }
 
-    /* AI 통번역 & AI 현지 대화 디자인 */
+    .krw-preview {
+      background: #FFF2ED; color: #B55D47; padding: 9px 12px; border-radius: 10px;
+      font-size: 13.5px; font-weight: bold; margin-bottom: 8px; text-align: right;
+    }
+
     .trans-card {
       background: #fff; border: 1.5px solid #B8D4E8; border-radius: 14px;
       padding: 14px; margin-top: 12px; display: none;
     }
-    .native-big {
-      font-size: 20px; font-weight: bold; color: #1D3557; margin: 4px 0 6px; line-height: 1.4;
-    }
-    .pron-text {
-      font-size: 14px; color: #E08E79; font-weight: bold; margin-bottom: 8px;
-    }
-    .tip-text {
-      font-size: 12.5px; color: #555; background: #F4F8FB; padding: 8px 10px; border-radius: 8px; line-height: 1.5;
-    }
-    .chat-bubble {
-      background: #F0F7FA; border-radius: 14px; padding: 13px; margin-top: 10px;
-      border: 1px solid #CCE3EE; display: none;
-    }
+    .native-big { font-size: 20px; font-weight: bold; color: #1D3557; margin: 4px 0 6px; line-height: 1.4; }
+    .pron-text { font-size: 14px; color: #E08E79; font-weight: bold; margin-bottom: 8px; }
+    .tip-text { font-size: 12.5px; color: #555; background: #F4F8FB; padding: 8px 10px; border-radius: 8px; line-height: 1.5; }
 
     .souv-card { display: flex; gap: 12px; align-items: flex-start; }
     .souv-thumb {
@@ -105,8 +127,8 @@
       background: #fff; color: #674EA7; font-size: 13px; font-weight: bold;
       cursor: pointer; margin-bottom: 8px;
     }
-    #souvPreviewBox { display: none; margin-bottom: 8px; text-align: center; }
-    #souvPreviewImg { max-height: 130px; border-radius: 10px; border: 1px solid #DDD; }
+    #souvPreviewBox, #editSouvPreviewBox { display: none; margin-bottom: 8px; text-align: center; }
+    #souvPreviewImg, #editSouvPreviewImg { max-height: 130px; border-radius: 10px; border: 1px solid #DDD; }
 
     #photoModal {
       display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8);
@@ -148,6 +170,7 @@
 </div>
 
 <div class="container">
+  <!-- 여행 기본 설정 (통화 버튼 탭 선택) -->
   <div id="settingBox" class="card" style="display:none; border:2px solid #E08E79;">
     <div style="font-weight:bold; margin-bottom:8px;">⚙️ 여행 기본 설정</div>
     <input type="text" id="setTitle" placeholder="여행 제목">
@@ -155,23 +178,40 @@
       <input type="date" id="setStart">
       <input type="date" id="setEnd">
     </div>
-    <select id="setTripType">
-      <option value="해외">✈️ 해외 여행 (현지 통화 → 원화 환산)</option>
-      <option value="국내">🚗 국내 여행 (한국 원화 KRW)</option>
-    </select>
-    <div class="row">
-      <select id="setCurrency">
-        <option value="JPY">🇯🇵 일본 엔 (JPY)</option>
-        <option value="THB">🇹🇭 태국 바트 (THB)</option>
-        <option value="USD">🇺🇸 미국 달러 (USD)</option>
-      </select>
-      <input type="number" step="0.001" id="setRate" placeholder="1단위당 원화 환율 (예: 9.2)">
+    <div style="font-size:12px; color:#666; margin-bottom:4px;">기본 통화 탭 선택 (실시간 환율 자동 적용)</div>
+    <div class="cur-tabs" id="setCurTabs">
+      <button type="button" class="cur-tab active" data-cur="JPY" onclick="selectSettingCur('JPY', this)">🇯🇵 엔화 (JPY)</button>
+      <button type="button" class="cur-tab" data-cur="THB" onclick="selectSettingCur('THB', this)">🇹🇭 태국 (THB)</button>
+      <button type="button" class="cur-tab" data-cur="EUR" onclick="selectSettingCur('EUR', this)">🇪🇺 유로 (EUR)</button>
+      <button type="button" class="cur-tab" data-cur="USD" onclick="selectSettingCur('USD', this)">🇺🇸 달러 (USD)</button>
+      <button type="button" class="cur-tab" data-cur="TWD" onclick="selectSettingCur('TWD', this)">🇹🇼 대만 (TWD)</button>
+      <button type="button" class="cur-tab" data-cur="VND" onclick="selectSettingCur('VND', this)">🇻🇳 베트남 (VND)</button>
+      <button type="button" class="cur-tab" data-cur="KRW" onclick="selectSettingCur('KRW', this)">🇰🇷 국내 원화</button>
     </div>
+    <div class="rate-info-bar" id="setRateInfo">실시간 환율 불러오는 중...</div>
     <button type="button" class="btn-main" onclick="saveSettings()">설정 저장하기</button>
   </div>
 
   <!-- 1. 계획 -->
   <div id="sec-plan" class="section active">
+    <div id="editPlanBox" class="edit-box">
+      <div class="edit-title">✏️ 계획 수정하기</div>
+      <input type="hidden" id="editPlanId">
+      <div class="row">
+        <select id="editPlanCat" style="width:36%;">
+          <option value="🍜 맛집/카페">🍜 맛집/카페</option>
+          <option value="🎡 관광/명소">🎡 관광/명소</option>
+          <option value="🛍️ 쇼핑">🛍️ 쇼핑</option>
+        </select>
+        <input type="text" id="editPlanPlace" placeholder="장소명">
+      </div>
+      <input type="text" id="editPlanMemo" placeholder="메모 / 추천메뉴">
+      <div class="row">
+        <button type="button" class="btn-sm" style="flex:1;" onclick="closeBox('editPlanBox')">취소</button>
+        <button type="button" class="btn-main btn-orange" style="flex:2;" onclick="submitEditPlan()">수정 저장</button>
+      </div>
+    </div>
+
     <div class="form-box">
       <div class="row">
         <select id="planCat" style="width:36%;">
@@ -201,8 +241,8 @@
       <button type="button" class="btn-main btn-blue" onclick="launchQuickNav()">🗺️ 구글 지도 경로 열기</button>
     </div>
 
-    <div id="editScheduleBox" class="card" style="display:none; border:2px solid #F5A623; background:#FFFDF7;">
-      <div style="font-weight:bold; color:#B26A00; margin-bottom:8px;">✏️ 확정 일정 수정하기</div>
+    <div id="editScheduleBox" class="edit-box">
+      <div class="edit-title">✏️ 확정 일정 수정하기</div>
       <input type="hidden" id="editSchId">
       <div class="row">
         <input type="date" id="editSchDate">
@@ -211,8 +251,8 @@
       <input type="text" id="editSchPlace" placeholder="장소명">
       <input type="text" id="editSchMemo" placeholder="메모 / 예약번호">
       <div class="row">
-        <button type="button" class="btn-sm" style="flex:1;" onclick="cancelEditSchedule()">취소</button>
-        <button type="button" class="btn-main" style="flex:2; background:#F5A623;" onclick="submitEditSchedule()">수정 내용 저장</button>
+        <button type="button" class="btn-sm" style="flex:1;" onclick="closeBox('editScheduleBox')">취소</button>
+        <button type="button" class="btn-main btn-orange" style="flex:2;" onclick="submitEditSchedule()">수정 저장</button>
       </div>
     </div>
 
@@ -230,6 +270,34 @@
 
   <!-- 3. 기념품 -->
   <div id="sec-souvenir" class="section">
+    <div id="editSouvenirBox" class="edit-box">
+      <div class="edit-title">✏️ 기념품 정보 & 사진 수정하기</div>
+      <input type="hidden" id="editSouvId">
+      <input type="hidden" id="editSouvDone">
+      <input type="hidden" id="editSouvTrip">
+      <input type="text" id="editSouvWhere" placeholder="구매처 / 일정">
+      <div class="row">
+        <input type="text" id="editSouvName" placeholder="기념품 품목명">
+        <input type="text" id="editSouvWho" style="width:40%;" placeholder="받을 사람">
+      </div>
+      <div class="row">
+        <input type="number" id="editSouvQty" style="width:30%;" placeholder="수량">
+        <input type="number" id="editSouvPrice" placeholder="예상 가격">
+      </div>
+      <label class="photo-upload-label" style="border-color:#F5A623; color:#B26A00;">
+        📷 새 사진으로 교체하기 (선택)
+        <input type="file" id="editSouvPhotoInput" accept="image/*" style="display:none;" onchange="handleEditPhotoSelect(event)">
+      </label>
+      <div id="editSouvPreviewBox">
+        <img id="editSouvPreviewImg" src="" alt="수정 미리보기"><br>
+        <button type="button" class="chip-btn del" style="margin-top:4px;" onclick="clearEditPhoto()">사진 없애기</button>
+      </div>
+      <div class="row">
+        <button type="button" class="btn-sm" style="flex:1;" onclick="closeBox('editSouvenirBox')">취소</button>
+        <button type="button" class="btn-main btn-orange" style="flex:2;" onclick="submitEditSouvenir()">수정 저장</button>
+      </div>
+    </div>
+
     <div class="form-box" style="background:#F8F6FE; border-color:#9B7EDE;">
       <div style="font-weight:bold; font-size:14px; color:#674EA7; margin-bottom:8px;">🎁 기념품 / 쇼핑 리스트 추가</div>
       <input type="text" id="souvWhere" placeholder="구매처 / 일정 (예: 하카타역, 돈키호테)">
@@ -254,9 +322,9 @@
     <div id="souvenirList"></div>
   </div>
 
-  <!-- 4. AI번역 + AI 원어민 대화·음성 대답 -->
+  <!-- 4. AI번역 + 실전 여행 필수 회화 & 비상 도우미 -->
   <div id="sec-trans" class="section">
-    <!-- ① 일반 통번역 + 음성 재생 -->
+    <!-- ① AI 통번역 & 원어민 음성 -->
     <div class="form-box" style="background:#F4F8FB; border-color:#6B9AC4;">
       <div style="font-weight:bold; font-size:15px; margin-bottom:8px; color:#3A6B82;">🌐 AI 통번역 & 원어민 음성</div>
       <div class="row">
@@ -272,7 +340,7 @@
           <option value="쇼핑/면세 요청 상황">🛍️ 쇼핑/면세</option>
         </select>
       </div>
-      <textarea id="transInput" rows="2" placeholder="번역할 문장을 입력하세요 (예: 추천 메뉴가 뭐예요?)"></textarea>
+      <textarea id="transInput" rows="2" placeholder="번역할 문장을 입력하세요"></textarea>
       <button type="button" class="btn-main btn-blue" onclick="runTranslate()">✨ 번역 + 원어민 발음 듣기</button>
       
       <div class="trans-card" id="transCard">
@@ -286,47 +354,98 @@
       </div>
     </div>
 
-    <!-- ② AI 현지인 직접 대답 모드 -->
-    <div class="form-box" style="background:#F2F9FA; border-color:#4A90A4;">
-      <div style="font-weight:bold; font-size:15px; margin-bottom:4px; color:#2C697A;">🗣️ AI 현지인 직접 대답 (실전 대화)</div>
-      <div style="font-size:12px; color:#666; margin-bottom:8px;">질문이나 상황을 말하면 AI가 현지인처럼 직접 그 나라 언어로 대답하고 소리 내어 말해줘요!</div>
-      <select id="aiRoleSelect">
-        <option value="친절한 현지 맛집 점원">🍜 현지 맛집 점원 역할</option>
-        <option value="친절한 현지 카페 바리스타">☕ 현지 카페 직원 역할</option>
-        <option value="현지 호텔 프론트 직원">🏨 호텔 프론트 직원 역할</option>
-        <option value="현지 택시 기사님">🚕 현지 택시 기사님 역할</option>
-        <option value="현지 쇼핑몰/드럭스토어 직원">🛍️ 쇼핑/드럭스토어 직원 역할</option>
-      </select>
-      <textarea id="aiChatInput" rows="2" placeholder="예: 이 가게에서 제일 인기 있는 메뉴 추천해주고 주문 받아줘 / 2명인데 웨이팅 얼마나 걸려요?"></textarea>
-      <button type="button" class="btn-main btn-teal" onclick="runAiNativeReply()">🎙️ AI가 현지어로 직접 대답하기</button>
-
-      <div class="chat-bubble" id="aiChatCard">
-        <div style="font-size:11px; color:#2C697A; font-weight:bold;">🤖 AI 현지인의 대답</div>
-        <div class="native-big" id="aiChatNative"></div>
-        <div class="pron-text" id="aiChatPron"></div>
-        <div class="tip-text" id="aiChatMeaning"></div>
-        <div class="card-actions" style="margin-top:10px;">
-          <button type="button" class="chip-btn speak" onclick="speakText(lastChatNative, lastChatLangCode)">🔊 AI 대답 음성으로 듣기</button>
-        </div>
+    <!-- ② 여행 상황별 원터치 실전 회화 & 비상 가이드 -->
+    <div class="form-box" style="background:#FFFDF7; border-color:#E08E79;">
+      <div style="font-weight:bold; font-size:15px; margin-bottom:4px; color:#B55D47;">⚡ 상황별 원터치 실전 회화 카드</div>
+      <div style="font-size:12px; color:#666; margin-bottom:8px;">자주 쓰는 여행 상황을 누르면 바로 현지어 번역 + 발음 + 음성 재생이 실행돼요!</div>
+      <div class="card-actions">
+        <button type="button" class="chip-btn" onclick="quickPhrase('두 명입니다. 지금 자리 있나요?')">👥 2명 자리 문의</button>
+        <button type="button" class="chip-btn" onclick="quickPhrase('이 가게에서 제일 인기 있는 메뉴 추천해주세요!')">🍜 인기 메뉴 추천</button>
+        <button type="button" class="chip-btn" onclick="quickPhrase('고수나 향신료는 빼주세요.')">🌿 고수/향신료 빼기</button>
+        <button type="button" class="chip-btn" onclick="quickPhrase('계산서 부탁드립니다. 카드 결제 되나요?')">💳 계산/카드결제</button>
+        <button type="button" class="chip-btn" onclick="quickPhrase('면세(Tax-Free) 처리 가능한가요? 여권 여기 있습니다.')">🛍️ 텍스프리 요청</button>
+        <button type="button" class="chip-btn" onclick="quickPhrase('체크인 전인데 짐을 먼저 맡길 수 있을까요?')">🧳 호텔 짐보관</button>
+        <button type="button" class="chip-btn" onclick="quickPhrase('여기 주소로 가주세요. 여기서 내려주세요.')">🚕 택시 기사님 안내</button>
+        <button type="button" class="chip-btn del" onclick="quickPhrase('소화제와 진통제가 필요합니다. 약국 추천해주세요.')">💊 비상 약국/증상</button>
       </div>
+    </div>
+
+    <!-- ③ 현지 맛집·쇼핑·에티켓 AI 빠른 질문 -->
+    <div class="form-box" style="background:#F2F9FA; border-color:#4A90A4;">
+      <div style="font-weight:bold; font-size:15px; margin-bottom:4px; color:#2C697A;">🧭 현지 쇼핑·식당·팁 AI 빠른 검색</div>
+      <div style="font-size:12px; color:#666; margin-bottom:8px;">일본어·태국어 메뉴 이름 뜻, 돈키호테/세븐일레븐 추천템, 현지 팁 문화를 바로 물어보세요!</div>
+      <input type="text" id="localAskInput" placeholder="예: 일본 이자카야 오토시 문화가 뭐야? / 태국 편의점 필수템 알려줘">
+      <button type="button" class="btn-main btn-teal" onclick="runLocalGuide()">🔍 Gemini에게 바로 물어보기</button>
+      <div class="ai-result" id="localGuideResult"></div>
     </div>
   </div>
 
-  <!-- 5. 경비 -->
+  <!-- 5. 경비 (통화 버튼 탭 선택 + 실시간 환율 자동 계산 + 수정/삭제 완비) -->
   <div id="sec-expense" class="section">
     <div class="card">
-      <strong>총 원화 환산: <span id="totalKrw" style="color:#E08E79;">0 원</span></strong>
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <strong>총 원화 환산 합계</strong>
+        <strong id="totalKrw" style="color:#E08E79; font-size:18px;">0 원</strong>
+      </div>
+      <div id="liveRateStatus" style="font-size:11.5px; color:#777; margin-top:4px;">실시간 시장 환율 동기화 중...</div>
     </div>
+
+    <!-- 경비 수정 박스 -->
+    <div id="editExpenseBox" class="edit-box">
+      <div class="edit-title">✏️ 지출 내역 수정하기</div>
+      <input type="hidden" id="editExpId">
+      <div class="row">
+        <input type="date" id="editExpDate">
+        <select id="editExpMethod">
+          <option value="카드">💳 카드</option>
+          <option value="현금">💵 현금</option>
+          <option value="계좌이체">🏦 계좌이체</option>
+        </select>
+      </div>
+      <div class="cur-tabs" id="editExpCurTabs">
+        <button type="button" class="cur-tab" data-cur="JPY" onclick="selectEditExpCur('JPY', this)">🇯🇵 엔화</button>
+        <button type="button" class="cur-tab" data-cur="THB" onclick="selectEditExpCur('THB', this)">🇹🇭 태국</button>
+        <button type="button" class="cur-tab" data-cur="EUR" onclick="selectEditExpCur('EUR', this)">🇪🇺 유로</button>
+        <button type="button" class="cur-tab" data-cur="USD" onclick="selectEditExpCur('USD', this)">🇺🇸 달러</button>
+        <button type="button" class="cur-tab" data-cur="TWD" onclick="selectEditExpCur('TWD', this)">🇹🇼 대만</button>
+        <button type="button" class="cur-tab" data-cur="VND" onclick="selectEditExpCur('VND', this)">🇻🇳 베트남</button>
+        <button type="button" class="cur-tab" data-cur="KRW" onclick="selectEditExpCur('KRW', this)">🇰🇷 원화</button>
+      </div>
+      <div class="rate-info-bar" id="editExpRateInfo">자동 적용 환율 계산 중...</div>
+      <input type="text" id="editExpTitle" placeholder="사용 내역">
+      <input type="number" step="0.01" id="editExpAmount" placeholder="금액 입력" oninput="updateEditExpPreview()">
+      <div class="krw-preview">🇰🇷 환산 금액: 약 <span id="editExpKrwPreview">0</span>원</div>
+      <div class="row">
+        <button type="button" class="btn-sm" style="flex:1;" onclick="closeBox('editExpenseBox')">취소</button>
+        <button type="button" class="btn-main btn-orange" style="flex:2;" onclick="submitEditExpense()">수정 저장</button>
+      </div>
+    </div>
+
+    <!-- 새 경비 입력 박스 -->
     <div class="form-box">
       <div class="row">
         <input type="date" id="expDate">
         <select id="expMethod">
           <option value="카드">💳 카드</option>
           <option value="현금">💵 현금</option>
+          <option value="계좌이체">🏦 계좌이체</option>
         </select>
       </div>
-      <input type="text" id="expTitle" placeholder="사용 내역">
-      <input type="number" id="expAmount" placeholder="금액 입력">
+      <!-- 통화 선택 탭 버튼 -->
+      <div class="cur-tabs" id="expCurTabs">
+        <button type="button" class="cur-tab active" data-cur="JPY" onclick="selectExpCur('JPY', this)">🇯🇵 엔화</button>
+        <button type="button" class="cur-tab" data-cur="THB" onclick="selectExpCur('THB', this)">🇹🇭 태국</button>
+        <button type="button" class="cur-tab" data-cur="EUR" onclick="selectExpCur('EUR', this)">🇪🇺 유로</button>
+        <button type="button" class="cur-tab" data-cur="USD" onclick="selectExpCur('USD', this)">🇺🇸 달러</button>
+        <button type="button" class="cur-tab" data-cur="TWD" onclick="selectExpCur('TWD', this)">🇹🇼 대만</button>
+        <button type="button" class="cur-tab" data-cur="VND" onclick="selectExpCur('VND', this)">🇻🇳 베트남</button>
+        <button type="button" class="cur-tab" data-cur="KRW" onclick="selectExpCur('KRW', this)">🇰🇷 원화</button>
+      </div>
+      <div class="rate-info-bar" id="expRateInfo">실시간 환율 자동 적용 중...</div>
+
+      <input type="text" id="expTitle" placeholder="사용 내역 (예: 공항 리무진, 저녁 식사)">
+      <input type="number" step="0.01" id="expAmount" placeholder="금액 입력 (한국돈 자동 계산)" oninput="updateExpPreview()">
+      <div class="krw-preview">🇰🇷 한국 돈 기준: 약 <span id="expKrwPreview">0</span>원</div>
       <button type="button" class="btn-main" onclick="saveExpense()">+ 지출 기록</button>
     </div>
     <div id="expenseList"></div>
@@ -334,6 +453,18 @@
 
   <!-- 6. 기록 & 체크리스트 -->
   <div id="sec-diary" class="section">
+    <div id="editDiaryBox" class="edit-box">
+      <div class="edit-title">✏️ 일기 수정하기</div>
+      <input type="hidden" id="editDiaId">
+      <input type="date" id="editDiaDate">
+      <input type="text" id="editDiaTitle" placeholder="일기 제목">
+      <textarea id="editDiaContent" rows="3" placeholder="내용"></textarea>
+      <div class="row">
+        <button type="button" class="btn-sm" style="flex:1;" onclick="closeBox('editDiaryBox')">취소</button>
+        <button type="button" class="btn-main btn-orange" style="flex:2;" onclick="submitEditDiary()">수정 저장</button>
+      </div>
+    </div>
+
     <div class="form-box">
       <input type="date" id="diaDate">
       <input type="text" id="diaTitle" placeholder="일기 제목">
@@ -341,6 +472,18 @@
       <button type="button" class="btn-main" onclick="saveDiary()">+ 일기 저장</button>
     </div>
     <div id="diaryList"></div>
+
+    <div id="editCheckBox" class="edit-box">
+      <div class="edit-title">✏️ 준비물 수정하기</div>
+      <input type="hidden" id="editChkId">
+      <input type="hidden" id="editChkDone">
+      <input type="text" id="editChkItem" placeholder="준비물 품목명">
+      <div class="row">
+        <button type="button" class="btn-sm" style="flex:1;" onclick="closeBox('editCheckBox')">취소</button>
+        <button type="button" class="btn-main btn-orange" style="flex:2;" onclick="submitEditCheck()">수정 저장</button>
+      </div>
+    </div>
+
     <div class="form-box" style="background:#F9FBF7; border-color:#7FB069;">
       <input type="text" id="chkItem" placeholder="준비물 품목">
       <button type="button" class="btn-main btn-green" onclick="saveCheck()">+ 준비물 추가</button>
@@ -367,8 +510,22 @@
   let appData = { settings: {}, plans: [], schedules: [], expenses: [], diaries: [], checklists: [], souvenirs: [] };
   let tripType = '해외', currency = 'JPY', unitRate = 9.2, currentTripTitle = '후쿠오카 커플 여행';
   let compressedPhotoBase64 = '';
+  let editPhotoBase64 = '';
   let lastTransNative = '', lastTransLangCode = 'ja-JP';
-  let lastChatNative = '', lastChatLangCode = 'ja-JP';
+
+  // 실시간 시장 환율 저장 객체 (1 외화 = 몇 KRW)
+  let liveRates = {
+    JPY: 9.2,
+    THB: 40.5,
+    EUR: 1490,
+    USD: 1380,
+    TWD: 43,
+    VND: 0.055,
+    KRW: 1
+  };
+  let selectedSettingCur = 'JPY';
+  let selectedExpCur = 'JPY';
+  let selectedEditExpCur = 'JPY';
 
   function notify(msg) {
     const b = document.getElementById('statusBanner');
@@ -377,14 +534,125 @@
     setTimeout(() => b.style.display = 'none', 2500);
   }
 
-  // 브라우저 내장 원어민 음성 읽기 (TTS)
+  function closeBox(id) {
+    document.getElementById(id).style.display = 'none';
+  }
+
+  // 실시간 환율 자동 불러오기 (KRW 기준)
+  async function fetchLiveRates() {
+    try {
+      const res = await fetch('https://open.er-api.com/v6/latest/KRW');
+      const data = await res.json();
+      if (data && data.rates) {
+        ['JPY', 'THB', 'EUR', 'USD', 'TWD', 'VND'].forEach(code => {
+          if (data.rates[code]) {
+            liveRates[code] = +(1 / data.rates[code]).toFixed(4);
+          }
+        });
+        liveRates.KRW = 1;
+        document.getElementById('liveRateStatus').innerText =
+          `✅ 실시간 시장 환율 적용됨 (100엔 ≈ ${Math.round(liveRates.JPY * 100).toLocaleString()}원 · 1유로 ≈ ${Math.round(liveRates.EUR).toLocaleString()}원 · 1바트 ≈ ${liveRates.THB.toFixed(1)}원)`;
+        updateExpRateLabel();
+        updateExpPreview();
+        updateSetRateLabel();
+      }
+    } catch (e) {
+      document.getElementById('liveRateStatus').innerText = '⚠️ 오프라인 기본 환율 적용 중';
+      updateExpRateLabel();
+    }
+  }
+
+  // 통화 탭 UI 활성화 공통 함수
+  function highlightTab(containerId, curCode) {
+    document.querySelectorAll(`#${containerId} .cur-tab`).forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.cur === curCode);
+    });
+  }
+
+  // 여행 설정 통화 탭 선택
+  function selectSettingCur(cur, btn) {
+    selectedSettingCur = cur;
+    highlightTab('setCurTabs', cur);
+    updateSetRateLabel();
+  }
+  function updateSetRateLabel() {
+    const r = liveRates[selectedSettingCur] || 1;
+    document.getElementById('setRateInfo').innerText = selectedSettingCur === 'KRW'
+      ? '🇰🇷 국내 여행 모드 (한국 원화 그대로 기록)'
+      : `💱 현재 실시간 환율: 1 ${selectedSettingCur} = 약 ${r < 1 ? r.toFixed(4) : r.toFixed(2)} 원`;
+  }
+
+  // 경비 입력 통화 탭 선택
+  function selectExpCur(cur, btn) {
+    selectedExpCur = cur;
+    highlightTab('expCurTabs', cur);
+    updateExpRateLabel();
+    updateExpPreview();
+  }
+  function updateExpRateLabel() {
+    const r = liveRates[selectedExpCur] || 1;
+    document.getElementById('expRateInfo').innerText = selectedExpCur === 'KRW'
+      ? '🇰🇷 한국 원화(KRW) 그대로 입력'
+      : `💱 실시간 환율 자동 적용: 1 ${selectedExpCur} = ${r < 1 ? r.toFixed(4) : r.toFixed(2)} 원`;
+  }
+  function updateExpPreview() {
+    const amt = parseFloat(document.getElementById('expAmount').value) || 0;
+    const rate = liveRates[selectedExpCur] || 1;
+    document.getElementById('expKrwPreview').innerText = Math.round(amt * rate).toLocaleString();
+  }
+
+  // 경비 수정 통화 탭 선택
+  function selectEditExpCur(cur, btn) {
+    selectedEditExpCur = cur;
+    highlightTab('editExpCurTabs', cur);
+    updateEditExpRateLabel();
+    updateEditExpPreview();
+  }
+  function updateEditExpRateLabel() {
+    const r = liveRates[selectedEditExpCur] || 1;
+    document.getElementById('editExpRateInfo').innerText = selectedEditExpCur === 'KRW'
+      ? '🇰🇷 한국 원화(KRW) 그대로 입력'
+      : `💱 실시간 환율 자동 적용: 1 ${selectedEditExpCur} = ${r < 1 ? r.toFixed(4) : r.toFixed(2)} 원`;
+  }
+  function updateEditExpPreview() {
+    const amt = parseFloat(document.getElementById('editExpAmount').value) || 0;
+    const rate = liveRates[selectedEditExpCur] || 1;
+    document.getElementById('editExpKrwPreview').innerText = Math.round(amt * rate).toLocaleString();
+  }
+
+  // 아이폰 & 갤럭시 공용 원어민 음성 재생
+  let audioUnlocked = false;
+  let cachedVoices = [];
+  if ('speechSynthesis' in window) {
+    cachedVoices = window.speechSynthesis.getVoices();
+    window.speechSynthesis.onvoiceschanged = () => {
+      cachedVoices = window.speechSynthesis.getVoices();
+    };
+  }
+  document.addEventListener('touchstart', function unlockSpeech() {
+    if (!audioUnlocked && 'speechSynthesis' in window) {
+      const dummy = new SpeechSynthesisUtterance('');
+      dummy.volume = 0;
+      window.speechSynthesis.speak(dummy);
+      audioUnlocked = true;
+    }
+  }, { once: true });
+
   function speakText(text, langCode) {
     if (!text) return notify('읽을 문장이 없습니다.');
     if (!('speechSynthesis' in window)) return notify('이 기기에서는 음성 재생을 지원하지 않습니다.');
     window.speechSynthesis.cancel();
     const utter = new SpeechSynthesisUtterance(text);
-    utter.lang = langCode || 'ja-JP';
-    utter.rate = 0.92;
+    const targetLang = langCode || 'ja-JP';
+    utter.lang = targetLang;
+    utter.rate = 0.9;
+    utter.volume = 1.0;
+
+    const voices = cachedVoices.length ? cachedVoices : window.speechSynthesis.getVoices();
+    const matched = voices.find(v => v.lang.toLowerCase().startsWith(targetLang.slice(0, 2).toLowerCase()));
+    if (matched) utter.voice = matched;
+
+    utter.onerror = (e) => notify('음성 오류: ' + e.error);
     window.speechSynthesis.speak(utter);
     notify('🔊 현지어 발음 재생 중...');
   }
@@ -395,7 +663,7 @@
       if (action === 'getData') runner.getAllData();
       else if (action === 'updateSettings') runner.updateSettings(payloadObj.payload);
       else if (action === 'addItem') runner.addItem(payloadObj.sheetName, payloadObj.rowData);
-      else if (action === 'updateSchedule') runner.updateSchedule(payloadObj.id, payloadObj.rowData);
+      else if (action === 'updateItem') runner.updateItem(payloadObj.sheetName, payloadObj.id, payloadObj.rowData);
       else if (action === 'toggleCheck') runner.toggleCheck(payloadObj.sheetName, payloadObj.id, payloadObj.colIndex, payloadObj.status);
       else if (action === 'deleteItem') runner.deleteItem(payloadObj.sheetName, payloadObj.id);
       else if (action === 'callGemini') runner.callGemini(payloadObj.prompt);
@@ -437,18 +705,29 @@
 
   function toggleSettingBox() {
     const box = document.getElementById('settingBox');
-    box.style.display = (box.style.display === 'none') ? 'block' : 'none';
+    const willOpen = (box.style.display === 'none');
+    if (willOpen) {
+      const s = appData.settings || {};
+      document.getElementById('setTitle').value = s['여행제목'] || currentTripTitle;
+      document.getElementById('setStart').value = String(s['출발일'] || '2027-02-23').slice(0, 10);
+      document.getElementById('setEnd').value = String(s['종료일'] || '2027-02-26').slice(0, 10);
+      selectedSettingCur = (s['여행구분'] === '국내') ? 'KRW' : (s['통화단위'] || 'JPY');
+      highlightTab('setCurTabs', selectedSettingCur);
+      updateSetRateLabel();
+    }
+    box.style.display = willOpen ? 'block' : 'none';
   }
 
   function saveSettings() {
-    const tType = document.getElementById('setTripType').value;
+    const isDom = (selectedSettingCur === 'KRW');
+    const autoRate = liveRates[selectedSettingCur] || 1;
     const payload = {
       title: document.getElementById('setTitle').value || '우리의 여행',
       startDate: document.getElementById('setStart').value,
       endDate: document.getElementById('setEnd').value,
-      tripType: tType,
-      currency: tType === '국내' ? 'KRW' : document.getElementById('setCurrency').value,
-      rate: tType === '국내' ? 1 : (parseFloat(document.getElementById('setRate').value) || 1)
+      tripType: isDom ? '국내' : '해외',
+      currency: selectedSettingCur,
+      rate: autoRate
     };
     notify('설정 저장 중...');
     runServer('updateSettings', { payload }, d => { toggleSettingBox(); renderAll(d); notify('설정 저장 완료!'); });
@@ -463,6 +742,7 @@
     window.open(url, '_blank');
   }
 
+  // --- 1. 계획 ---
   function savePlan() {
     const place = document.getElementById('planPlace').value.trim();
     if (!place) return notify('장소명을 입력하세요!');
@@ -473,6 +753,34 @@
     runServer('addItem', { sheetName: '계획', rowData: row }, d => { renderAll(d); notify('저장 완료!'); });
   }
 
+  function openEditPlan(id) {
+    const item = (appData.plans || []).find(p => p.ID === id);
+    if (!item) return;
+    document.getElementById('editPlanId').value = item.ID;
+    document.getElementById('editPlanCat').value = item['카테고리'] || '🍜 맛집/카페';
+    document.getElementById('editPlanPlace').value = item['장소명'] || '';
+    document.getElementById('editPlanMemo').value = item['메모/추천메뉴'] || '';
+    const box = document.getElementById('editPlanBox');
+    box.style.display = 'block';
+    box.scrollIntoView({ behavior: 'smooth' });
+  }
+
+  function submitEditPlan() {
+    const id = document.getElementById('editPlanId').value;
+    const place = document.getElementById('editPlanPlace').value.trim();
+    if (!place) return notify('장소명을 입력하세요!');
+    const rowData = [
+      document.getElementById('editPlanCat').value,
+      place,
+      document.getElementById('editPlanMemo').value,
+      'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(place),
+      currentUser
+    ];
+    notify('계획 수정 중...');
+    runServer('updateItem', { sheetName: '계획', id, rowData }, d => { closeBox('editPlanBox'); renderAll(d); notify('계획 수정 완료!'); });
+  }
+
+  // --- 2. 일정 ---
   function saveSchedule() {
     const place = document.getElementById('schPlace').value.trim();
     if (!place) return notify('장소명을 입력하세요!');
@@ -496,10 +804,6 @@
     box.scrollIntoView({ behavior: 'smooth' });
   }
 
-  function cancelEditSchedule() {
-    document.getElementById('editScheduleBox').style.display = 'none';
-  }
-
   function submitEditSchedule() {
     const id = document.getElementById('editSchId').value;
     const place = document.getElementById('editSchPlace').value.trim();
@@ -513,16 +817,11 @@
       currentUser
     ];
     notify('일정 수정 중...');
-    runServer('updateSchedule', { id, rowData }, d => {
-      cancelEditSchedule();
-      renderAll(d);
-      notify('일정이 수정되었습니다!');
-    });
+    runServer('updateItem', { sheetName: '일정', id, rowData }, d => { closeBox('editScheduleBox'); renderAll(d); notify('일정 수정 완료!'); });
   }
 
-  function handlePhotoSelect(event) {
-    const file = event.target.files[0];
-    if (!file) return;
+  // --- 3. 기념품 ---
+  function compressImageFile(file, doneCallback) {
     const reader = new FileReader();
     reader.onload = function(e) {
       const img = new Image();
@@ -535,13 +834,21 @@
         canvas.width = w;
         canvas.height = h;
         canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-        compressedPhotoBase64 = canvas.toDataURL('image/jpeg', 0.65);
-        document.getElementById('souvPreviewImg').src = compressedPhotoBase64;
-        document.getElementById('souvPreviewBox').style.display = 'block';
+        doneCallback(canvas.toDataURL('image/jpeg', 0.65));
       };
       img.src = e.target.result;
     };
     reader.readAsDataURL(file);
+  }
+
+  function handlePhotoSelect(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    compressImageFile(file, base64 => {
+      compressedPhotoBase64 = base64;
+      document.getElementById('souvPreviewImg').src = base64;
+      document.getElementById('souvPreviewBox').style.display = 'block';
+    });
   }
 
   function clearPhoto() {
@@ -570,6 +877,64 @@
     runServer('addItem', { sheetName: '기념품', rowData: row }, d => { renderAll(d); notify('기념품 추가 완료!'); });
   }
 
+  function openEditSouvenir(id) {
+    const item = (appData.souvenirs || []).find(s => s.ID === id);
+    if (!item) return;
+    document.getElementById('editSouvId').value = item.ID;
+    document.getElementById('editSouvDone').value = item['구매완료'] || 'FALSE';
+    document.getElementById('editSouvTrip').value = item['여행명'] || currentTripTitle;
+    document.getElementById('editSouvWhere').value = item['구매처/일정'] || '';
+    document.getElementById('editSouvName').value = item['기념품명'] || '';
+    document.getElementById('editSouvWho').value = item['받을사람'] || '';
+    document.getElementById('editSouvQty').value = item['수량'] || 1;
+    document.getElementById('editSouvPrice').value = item['예상가격'] || 0;
+    editPhotoBase64 = item['사진'] || '';
+    if (editPhotoBase64 && editPhotoBase64.startsWith('data:image')) {
+      document.getElementById('editSouvPreviewImg').src = editPhotoBase64;
+      document.getElementById('editSouvPreviewBox').style.display = 'block';
+    } else {
+      document.getElementById('editSouvPreviewBox').style.display = 'none';
+    }
+    const box = document.getElementById('editSouvenirBox');
+    box.style.display = 'block';
+    box.scrollIntoView({ behavior: 'smooth' });
+  }
+
+  function handleEditPhotoSelect(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    compressImageFile(file, base64 => {
+      editPhotoBase64 = base64;
+      document.getElementById('editSouvPreviewImg').src = base64;
+      document.getElementById('editSouvPreviewBox').style.display = 'block';
+    });
+  }
+
+  function clearEditPhoto() {
+    editPhotoBase64 = '';
+    document.getElementById('editSouvPhotoInput').value = '';
+    document.getElementById('editSouvPreviewBox').style.display = 'none';
+  }
+
+  function submitEditSouvenir() {
+    const id = document.getElementById('editSouvId').value;
+    const name = document.getElementById('editSouvName').value.trim();
+    if (!name) return notify('기념품명을 입력하세요!');
+    const rowData = [
+      document.getElementById('editSouvTrip').value,
+      document.getElementById('editSouvWhere').value || '자유쇼핑',
+      name,
+      document.getElementById('editSouvWho').value || '선물',
+      document.getElementById('editSouvQty').value || 1,
+      document.getElementById('editSouvPrice').value || 0,
+      document.getElementById('editSouvDone').value,
+      currentUser,
+      editPhotoBase64
+    ];
+    notify('기념품 수정 중...');
+    runServer('updateItem', { sheetName: '기념품', id, rowData }, d => { closeBox('editSouvenirBox'); renderAll(d); notify('기념품 수정 완료!'); });
+  }
+
   function showBigPhoto(src) {
     document.getElementById('photoModalImg').src = src;
     document.getElementById('photoModal').style.display = 'flex';
@@ -579,22 +944,71 @@
     runServer('toggleCheck', { sheetName: '기념품', id, colIndex: 8, status: checked ? 'TRUE' : 'FALSE' }, renderAll);
   }
 
-  function delRow(sheetName, id) {
-    notify('삭제 중...');
-    runServer('deleteItem', { sheetName, id }, d => { renderAll(d); notify('삭제 완료'); });
-  }
-
+  // --- 5. 경비 (실시간 환율 자동 적용 + 수정/삭제) ---
   function saveExpense() {
     const title = document.getElementById('expTitle').value.trim();
     if (!title) return notify('사용 내역을 입력하세요!');
+    const rate = liveRates[selectedExpCur] || 1;
     const val = parseFloat(document.getElementById('expAmount').value) || 0;
-    const row = [document.getElementById('expDate').value, title, document.getElementById('expMethod').value, val, Math.round(val * unitRate), currentUser];
+    const krw = Math.round(val * rate);
+    const storedTitle = `[${selectedExpCur}] ${title}`;
+    const row = [document.getElementById('expDate').value, storedTitle, document.getElementById('expMethod').value, val, krw, currentUser];
     document.getElementById('expTitle').value = '';
     document.getElementById('expAmount').value = '';
+    document.getElementById('expKrwPreview').innerText = '0';
     notify('지출 저장 중...');
     runServer('addItem', { sheetName: '가계부', rowData: row }, d => { renderAll(d); notify('지출 기록 완료!'); });
   }
 
+  function openEditExpense(id) {
+    const item = (appData.expenses || []).find(e => e.ID === id);
+    if (!item) return;
+    document.getElementById('editExpId').value = item.ID;
+    document.getElementById('editExpDate').value = String(item['날짜'] || '').slice(0, 10);
+    document.getElementById('editExpMethod').value = item['결제수단'] || '카드';
+
+    let rawTitle = String(item['항목'] || '');
+    let detectedCur = currency || 'JPY';
+    const match = rawTitle.match(/^\[([A-Z]{3})\]\s*(.*)$/);
+    if (match) {
+      detectedCur = match[1];
+      rawTitle = match[2];
+    }
+    const amt = parseFloat(String(item['현지금액(엔)'] || '0').replace(/,/g, '')) || 0;
+
+    selectedEditExpCur = detectedCur;
+    highlightTab('editExpCurTabs', detectedCur);
+    updateEditExpRateLabel();
+
+    document.getElementById('editExpTitle').value = rawTitle;
+    document.getElementById('editExpAmount').value = amt;
+    updateEditExpPreview();
+
+    const box = document.getElementById('editExpenseBox');
+    box.style.display = 'block';
+    box.scrollIntoView({ behavior: 'smooth' });
+  }
+
+  function submitEditExpense() {
+    const id = document.getElementById('editExpId').value;
+    const title = document.getElementById('editExpTitle').value.trim();
+    if (!title) return notify('사용 내역을 입력하세요!');
+    const rate = liveRates[selectedEditExpCur] || 1;
+    const val = parseFloat(document.getElementById('editExpAmount').value) || 0;
+    const krw = Math.round(val * rate);
+    const rowData = [
+      document.getElementById('editExpDate').value,
+      `[${selectedEditExpCur}] ${title}`,
+      document.getElementById('editExpMethod').value,
+      val,
+      krw,
+      currentUser
+    ];
+    notify('지출 수정 중...');
+    runServer('updateItem', { sheetName: '가계부', id, rowData }, d => { closeBox('editExpenseBox'); renderAll(d); notify('지출 수정 완료!'); });
+  }
+
+  // --- 6. 일기 & 체크리스트 ---
   function saveDiary() {
     const title = document.getElementById('diaTitle').value.trim();
     if (!title) return notify('제목을 입력하세요!');
@@ -603,6 +1017,33 @@
     document.getElementById('diaContent').value = '';
     notify('일기 저장 중...');
     runServer('addItem', { sheetName: '다이어리', rowData: row }, d => { renderAll(d); notify('일기 저장 완료!'); });
+  }
+
+  function openEditDiary(id) {
+    const item = (appData.diaries || []).find(d => d.ID === id);
+    if (!item) return;
+    document.getElementById('editDiaId').value = item.ID;
+    document.getElementById('editDiaDate').value = String(item['날짜'] || '').slice(0, 10);
+    document.getElementById('editDiaTitle').value = item['제목'] || '';
+    document.getElementById('editDiaContent').value = item['내용'] || '';
+    const box = document.getElementById('editDiaryBox');
+    box.style.display = 'block';
+    box.scrollIntoView({ behavior: 'smooth' });
+  }
+
+  function submitEditDiary() {
+    const id = document.getElementById('editDiaId').value;
+    const title = document.getElementById('editDiaTitle').value.trim();
+    if (!title) return notify('제목을 입력하세요!');
+    const rowData = [
+      document.getElementById('editDiaDate').value,
+      title,
+      document.getElementById('editDiaContent').value,
+      '⭐⭐⭐⭐⭐',
+      currentUser
+    ];
+    notify('일기 수정 중...');
+    runServer('updateItem', { sheetName: '다이어리', id, rowData }, d => { closeBox('editDiaryBox'); renderAll(d); notify('일기 수정 완료!'); });
   }
 
   function saveCheck() {
@@ -614,6 +1055,36 @@
     runServer('addItem', { sheetName: '체크리스트', rowData: row }, d => { renderAll(d); notify('추가 완료!'); });
   }
 
+  function openEditCheck(id) {
+    const item = (appData.checklists || []).find(c => c.ID === id);
+    if (!item) return;
+    document.getElementById('editChkId').value = item.ID;
+    document.getElementById('editChkDone').value = item['완료여부'] || 'FALSE';
+    document.getElementById('editChkItem').value = item['품목'] || '';
+    const box = document.getElementById('editCheckBox');
+    box.style.display = 'block';
+    box.scrollIntoView({ behavior: 'smooth' });
+  }
+
+  function submitEditCheck() {
+    const id = document.getElementById('editChkId').value;
+    const item = document.getElementById('editChkItem').value.trim();
+    if (!item) return notify('품목을 입력하세요!');
+    const rowData = ['필수/준비물', item, document.getElementById('editChkDone').value, currentUser];
+    notify('준비물 수정 중...');
+    runServer('updateItem', { sheetName: '체크리스트', id, rowData }, d => { closeBox('editCheckBox'); renderAll(d); notify('준비물 수정 완료!'); });
+  }
+
+  function toggleCheckDone(id, checked) {
+    runServer('toggleCheck', { sheetName: '체크리스트', id, colIndex: 4, status: checked ? 'TRUE' : 'FALSE' }, renderAll);
+  }
+
+  function delRow(sheetName, id) {
+    notify('삭제 중...');
+    runServer('deleteItem', { sheetName, id }, d => { renderAll(d); notify('삭제 완료'); });
+  }
+
+  // --- AI 코스 & 통번역 & 원터치 회화 & 현지 가이드 ---
   function askAiPlan() {
     const q = document.getElementById('aiPlanPrompt').value.trim();
     if (!q) return notify('질문을 입력하세요!');
@@ -622,7 +1093,11 @@
     runServer('callGemini', { prompt: '커플 여행 코스 추천: ' + q }, t => box.innerText = t);
   }
 
-  // ① 일반 통번역 (구조화 응답 + 원어민 음성 자동 재생)
+  function quickPhrase(text) {
+    document.getElementById('transInput').value = text;
+    runTranslate();
+  }
+
   function runTranslate() {
     const q = document.getElementById('transInput').value.trim();
     if (!q) return notify('번역할 문장을 입력하세요!');
@@ -648,34 +1123,16 @@
     });
   }
 
-  // ② AI가 직접 현지 언어로 대답하고 말해주는 기능
-  function runAiNativeReply() {
-    const q = document.getElementById('aiChatInput').value.trim();
-    if (!q) return notify('AI에게 물어볼 내용이나 상황을 입력하세요!');
-    const [langCode, langName] = document.getElementById('transLang').value.split('|');
-    const targetLang = langName === '한국어' ? '일본어' : langName;
-    const targetCode = langName === '한국어' ? 'ja-JP' : langCode;
-    const role = document.getElementById('aiRoleSelect').value;
-
-    const card = document.getElementById('aiChatCard');
-    card.style.display = 'block';
-    document.getElementById('aiChatNative').innerText = 'AI 현지인이 대답을 생각하고 있어요...';
-    document.getElementById('aiChatPron').innerText = '';
-    document.getElementById('aiChatMeaning').innerText = '';
-
-    const prompt = `너는 지금 해외여행지의 "${role}"이야. 한국인 여행객이 다음과 같이 말하거나 상황을 요청했어: "${q}"\n너는 단순 번역기가 아니라, 그 역할에 몰입해서 실제 현지인처럼 친절하고 자연스럽게 "${targetLang}"로 직접 대답해줘.\n반드시 아래 3줄 구분 형식(||| 사용)으로만 출력해:\n현지어_직접대답문장 ||| 한국어_소리발음 ||| 한국어_해석_및_상황설명`;
-
-    runServer('callGemini', { prompt }, res => {
-      const parts = res.split('|||').map(s => s.trim());
-      lastChatNative = parts[0] || res;
-      lastChatLangCode = targetCode;
-      document.getElementById('aiChatNative').innerText = lastChatNative;
-      document.getElementById('aiChatPron').innerText = parts[1] ? ('발음: ' + parts[1]) : '';
-      document.getElementById('aiChatMeaning').innerText = parts[2] ? ('뜻: ' + parts[2]) : '';
-      speakText(lastChatNative, lastChatLangCode);
-    });
+  function runLocalGuide() {
+    const q = document.getElementById('localAskInput').value.trim();
+    if (!q) return notify('궁금한 내용을 입력하세요!');
+    const box = document.getElementById('localGuideResult');
+    box.style.display = 'block';
+    box.innerText = '여행 정보 찾는 중... ✨';
+    runServer('callGemini', { prompt: '해외여행 현장에서 바로 도움되도록 핵심만 3~5줄로 간결하게 알려줘: ' + q }, t => box.innerText = t);
   }
 
+  // --- 전체 화면 렌더링 ---
   function renderAll(data) {
     if (!data) return;
     appData = data;
@@ -683,23 +1140,31 @@
     currentTripTitle = s['여행제목'] || '경민 ♥ 민지 여행 다이어리';
     tripType = s['여행구분'] || '해외';
     currency = tripType === '국내' ? 'KRW' : (s['통화단위'] || 'JPY');
-    unitRate = tripType === '국내' ? 1 : (parseFloat(s['기준환율']) || 9.2);
 
     document.getElementById('tripTitle').innerText = currentTripTitle;
     document.getElementById('tripDate').innerText = (s['출발일'] || '') + ' ~ ' + (s['종료일'] || '');
     document.getElementById('tripTypeBadge').innerText = tripType === '국내' ? '🚗 국내여행 (KRW)' : '✈️ 해외여행 (' + currency + ')';
 
+    // 기본 통화 탭 동기화
+    selectedExpCur = currency;
+    highlightTab('expCurTabs', selectedExpCur);
+    updateExpRateLabel();
+
+    // 1. 계획
     document.getElementById('planList').innerHTML = (data.plans || []).map(i => `
       <div class="card">
-        <strong>${i['장소명']}</strong> <small style="color:#888;">(${i['작성자']})</small><br>
-        <small>${i['메모/추천메뉴'] || ''}</small>
+        <div style="font-size:11px; color:#E08E79; font-weight:bold;">${i['카테고리'] || ''} · ${i['작성자'] || ''}</div>
+        <div style="font-size:15px; font-weight:bold; margin:3px 0;">${i['장소명']}</div>
+        <div style="font-size:13px; color:#777;">${i['메모/추천메뉴'] || ''}</div>
         <div class="card-actions">
           <a class="chip-btn map" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(i['장소명'])}" target="_blank">📍 지도</a>
+          <button type="button" class="chip-btn edit" onclick="openEditPlan('${i.ID}')">✏️ 수정</button>
           <button type="button" class="chip-btn del" onclick="delRow('계획', '${i.ID}')">삭제</button>
         </div>
       </div>
     `).join('');
 
+    // 2. 일정
     const sortedSch = [...(data.schedules || [])].sort((a, b) => (String(a['날짜']) + String(a['시간'])).localeCompare(String(b['날짜']) + String(b['시간'])));
     document.getElementById('scheduleList').innerHTML = sortedSch.map(i => `
       <div class="card">
@@ -714,11 +1179,12 @@
       </div>
     `).join('');
 
+    // 3. 기념품
     document.getElementById('souvenirList').innerHTML = (data.souvenirs || []).map(i => {
       const done = String(i['구매완료']).toUpperCase() === 'TRUE';
       const photo = i['사진'] || '';
       return `
-        <div class="card souv-card" style="opacity:${done ? '0.6' : '1'};">
+        <div class="card souv-card" style="opacity:${done ? '0.65' : '1'};">
           ${photo && photo.startsWith('data:image')
             ? `<img src="${photo}" class="souv-thumb" onclick="showBigPhoto('${photo}')" alt="기념품">`
             : `<div class="souv-placeholder">🎁</div>`}
@@ -734,6 +1200,7 @@
               <label class="chip-btn" style="background:#F0F7EE; color:#2F6B25;">
                 <input type="checkbox" ${done ? 'checked' : ''} onchange="toggleSouvDone('${i.ID}', this.checked)"> 구매완료
               </label>
+              <button type="button" class="chip-btn edit" onclick="openEditSouvenir('${i.ID}')">✏️ 수정</button>
               <button type="button" class="chip-btn del" onclick="delRow('기념품', '${i.ID}')">삭제</button>
             </div>
           </div>
@@ -741,19 +1208,71 @@
       `;
     }).join('');
     
+    // 5. 경비 (통화별 기록 + 수정·삭제 버튼 표시)
     let sumKrw = 0;
     document.getElementById('expenseList').innerHTML = (data.expenses || []).map(i => {
-      const k = parseFloat(i['원화환산']) || 0;
+      const amt = parseFloat(String(i['현지금액(엔)'] || '0').replace(/,/g, '')) || 0;
+      const k = parseFloat(String(i['원화환산'] || '0').replace(/,/g, '')) || 0;
       sumKrw += k;
-      return `<div class="card"><strong>${i['항목']}</strong>: ${i['현지금액(엔)']} ${currency} (약 ${k.toLocaleString()}원)</div>`;
+
+      let rawTitle = String(i['항목'] || '');
+      let itemCur = currency;
+      const match = rawTitle.match(/^\[([A-Z]{3})\]\s*(.*)$/);
+      if (match) {
+        itemCur = match[1];
+        rawTitle = match[2];
+      }
+
+      return `
+        <div class="card">
+          <div style="font-size:11px; color:#888;">${i['날짜'] || ''} · ${i['결제수단'] || ''} · ${i['결제자'] || ''}</div>
+          <div style="font-size:15px; font-weight:bold; margin:4px 0;">
+            ${rawTitle}: <span style="color:#E08E79;">${amt.toLocaleString()} ${itemCur}</span>
+            ${itemCur !== 'KRW' ? `<small style="color:#777;">(약 ${k.toLocaleString()}원)</small>` : ''}
+          </div>
+          <div class="card-actions">
+            <button type="button" class="chip-btn edit" onclick="openEditExpense('${i.ID}')">✏️ 수정</button>
+            <button type="button" class="chip-btn del" onclick="delRow('가계부', '${i.ID}')">삭제</button>
+          </div>
+        </div>
+      `;
     }).join('');
     document.getElementById('totalKrw').innerText = sumKrw.toLocaleString() + ' 원';
 
-    document.getElementById('diaryList').innerHTML = (data.diaries || []).map(i => `<div class="card"><strong>${i['제목']}</strong> (${i['날짜']})<p>${i['내용']}</p></div>`).join('');
-    document.getElementById('checkList').innerHTML = (data.checklists || []).map(i => `<div class="card">✅ ${i['품목']} (${i['담당자']})</div>`).join('');
+    // 6. 다이어리 & 체크리스트
+    document.getElementById('diaryList').innerHTML = (data.diaries || []).map(i => `
+      <div class="card">
+        <div style="font-size:11px; color:#888;">${i['날짜'] || ''} · ${i['작성자'] || ''}</div>
+        <div style="font-size:15px; font-weight:bold; margin:3px 0;">${i['제목']}</div>
+        <p style="font-size:13px; margin:4px 0 0; white-space:pre-line;">${i['내용'] || ''}</p>
+        <div class="card-actions">
+          <button type="button" class="chip-btn edit" onclick="openEditDiary('${i.ID}')">✏️ 수정</button>
+          <button type="button" class="chip-btn del" onclick="delRow('다이어리', '${i.ID}')">삭제</button>
+        </div>
+      </div>
+    `).join('');
+
+    document.getElementById('checkList').innerHTML = (data.checklists || []).map(i => {
+      const done = String(i['완료여부']).toUpperCase() === 'TRUE';
+      return `
+        <div class="card" style="padding:11px 14px;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <label style="display:flex; align-items:center; gap:8px; cursor:pointer; text-decoration:${done ? 'line-through' : 'none'}; color:${done ? '#AAA' : 'inherit'};">
+              <input type="checkbox" style="width:17px; height:17px; margin:0;" ${done ? 'checked' : ''} onchange="toggleCheckDone('${i.ID}', this.checked)">
+              <span>${i['품목']} <small style="color:#888;">(${i['담당자']})</small></span>
+            </label>
+            <div style="display:flex; gap:5px;">
+              <button type="button" class="chip-btn edit" onclick="openEditCheck('${i.ID}')">✏️ 수정</button>
+              <button type="button" class="chip-btn del" onclick="delRow('체크리스트', '${i.ID}')">삭제</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
   }
 
   window.onload = function() {
+    fetchLiveRates();
     notify('데이터 불러오는 중...');
     runServer('getData', {}, renderAll);
   };
