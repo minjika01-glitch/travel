@@ -3,13 +3,15 @@
 <head>
   <meta charset="UTF-8">
   <script>
-    // ▼▼▼ 바로 여기! 아래 따옴표 안에 Apps Script 웹 앱 주소를 붙여넣으세요 ▼▼▼
-    const GAS_URL = "https://script.google.com/macros/s/AKfycbxVOfYWQ1UpjmRJwsErs6QbGpypInWGKUz9fehjrvAPDNqSMAWO9FrLNDBwm-keK1k1aA/exec";
-  </script
-    <!-- 아이폰 홈 화면 아이콘으로 등록한 짱구 이미지 지정 -->
+    // ▼▼▼ 아래 따옴표 안에 Apps Script 웹 앱 주소를 붙여넣으세요 ▼▼▼
+    const GAS_URL = "여기에_앱스스크립트_웹앱_URL_붙여넣기";
+  </script>
+  <!-- 짱구 앱 아이콘 설정 (icon.png 연결) -->
+  <link rel="icon" type="image/png" href="icon.png">
   <link rel="apple-touch-icon" href="icon.png">
   <link rel="apple-touch-icon" sizes="152x152" href="icon.png">
   <link rel="apple-touch-icon" sizes="180x180" href="icon.png">
+
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -56,15 +58,36 @@
     .btn-blue { background: #6B9AC4; }
     .btn-purple { background: #9B7EDE; }
     .btn-green { background: #7FB069; }
+    .btn-teal { background: #4A90A4; }
 
     .card-actions { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
     .chip-btn {
-      padding: 5px 10px; border-radius: 8px; font-size: 12px; border: 1px solid #E5DFD7;
+      padding: 6px 10px; border-radius: 8px; font-size: 12px; border: 1px solid #E5DFD7;
       background: #FAF8F5; color: #3D352E; cursor: pointer; text-decoration: none; display: inline-block;
     }
     .chip-btn.edit { background: #FFF5E6; border-color: #F5D5A7; color: #B26A00; }
     .chip-btn.del { background: #FDECEA; border-color: #F5C2BE; color: #C62828; }
     .chip-btn.map { background: #EEF6FC; border-color: #C5E0F5; color: #2B6CB0; }
+    .chip-btn.speak { background: #E8F5E9; border-color: #B9E0BD; color: #2E7D32; font-weight: bold; }
+
+    /* AI 통번역 & AI 현지 대화 디자인 */
+    .trans-card {
+      background: #fff; border: 1.5px solid #B8D4E8; border-radius: 14px;
+      padding: 14px; margin-top: 12px; display: none;
+    }
+    .native-big {
+      font-size: 20px; font-weight: bold; color: #1D3557; margin: 4px 0 6px; line-height: 1.4;
+    }
+    .pron-text {
+      font-size: 14px; color: #E08E79; font-weight: bold; margin-bottom: 8px;
+    }
+    .tip-text {
+      font-size: 12.5px; color: #555; background: #F4F8FB; padding: 8px 10px; border-radius: 8px; line-height: 1.5;
+    }
+    .chat-bubble {
+      background: #F0F7FA; border-radius: 14px; padding: 13px; margin-top: 10px;
+      border: 1px solid #CCE3EE; display: none;
+    }
 
     .souv-card { display: flex; gap: 12px; align-items: flex-start; }
     .souv-thumb {
@@ -147,6 +170,7 @@
     <button type="button" class="btn-main" onclick="saveSettings()">설정 저장하기</button>
   </div>
 
+  <!-- 1. 계획 -->
   <div id="sec-plan" class="section active">
     <div class="form-box">
       <div class="row">
@@ -168,6 +192,7 @@
     <div id="planList"></div>
   </div>
 
+  <!-- 2. 일정 -->
   <div id="sec-schedule" class="section">
     <div class="card" style="background:#EFF6FC;">
       <div style="font-weight:bold; margin-bottom:6px; color:#2B6CB0;">🧭 구글 지도 길찾기</div>
@@ -203,6 +228,7 @@
     <div id="scheduleList"></div>
   </div>
 
+  <!-- 3. 기념품 -->
   <div id="sec-souvenir" class="section">
     <div class="form-box" style="background:#F8F6FE; border-color:#9B7EDE;">
       <div style="font-weight:bold; font-size:14px; color:#674EA7; margin-bottom:8px;">🎁 기념품 / 쇼핑 리스트 추가</div>
@@ -228,20 +254,65 @@
     <div id="souvenirList"></div>
   </div>
 
+  <!-- 4. AI번역 + AI 원어민 대화·음성 대답 -->
   <div id="sec-trans" class="section">
+    <!-- ① 일반 통번역 + 음성 재생 -->
     <div class="form-box" style="background:#F4F8FB; border-color:#6B9AC4;">
-      <select id="transLang">
-        <option value="일본어 (한글 발음 포함)">🇯🇵 일본어 (발음 포함)</option>
-        <option value="태국어 (한글 발음 포함)">🇹🇭 태국어 (발음 포함)</option>
-        <option value="영어">🇺🇸 영어</option>
-        <option value="한국어">🇰🇷 외국어 → 한국어</option>
+      <div style="font-weight:bold; font-size:15px; margin-bottom:8px; color:#3A6B82;">🌐 AI 통번역 & 원어민 음성</div>
+      <div class="row">
+        <select id="transLang">
+          <option value="ja-JP|일본어">🇯🇵 일본어</option>
+          <option value="th-TH|태국어">🇹🇭 태국어</option>
+          <option value="en-US|영어">🇺🇸 영어</option>
+          <option value="ko-KR|한국어">🇰🇷 외국어 → 한국어</option>
+        </select>
+        <select id="transTone">
+          <option value="정중하고 자연스러운 현지 표현">😊 정중한 회화</option>
+          <option value="식당/카페 주문 상황">🍽️ 식당/주문</option>
+          <option value="쇼핑/면세 요청 상황">🛍️ 쇼핑/면세</option>
+        </select>
+      </div>
+      <textarea id="transInput" rows="2" placeholder="번역할 문장을 입력하세요 (예: 추천 메뉴가 뭐예요?)"></textarea>
+      <button type="button" class="btn-main btn-blue" onclick="runTranslate()">✨ 번역 + 원어민 발음 듣기</button>
+      
+      <div class="trans-card" id="transCard">
+        <div style="font-size:11px; color:#6B9AC4; font-weight:bold;">현지어 표현 (점원에게 바로 보여주세요)</div>
+        <div class="native-big" id="transNativeText"></div>
+        <div class="pron-text" id="transPronText"></div>
+        <div class="tip-text" id="transTipText"></div>
+        <div class="card-actions" style="margin-top:10px;">
+          <button type="button" class="chip-btn speak" onclick="speakText(lastTransNative, lastTransLangCode)">🔊 현지어로 대신 말해주기</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ② AI 현지인 직접 대답 모드 -->
+    <div class="form-box" style="background:#F2F9FA; border-color:#4A90A4;">
+      <div style="font-weight:bold; font-size:15px; margin-bottom:4px; color:#2C697A;">🗣️ AI 현지인 직접 대답 (실전 대화)</div>
+      <div style="font-size:12px; color:#666; margin-bottom:8px;">질문이나 상황을 말하면 AI가 현지인처럼 직접 그 나라 언어로 대답하고 소리 내어 말해줘요!</div>
+      <select id="aiRoleSelect">
+        <option value="친절한 현지 맛집 점원">🍜 현지 맛집 점원 역할</option>
+        <option value="친절한 현지 카페 바리스타">☕ 현지 카페 직원 역할</option>
+        <option value="현지 호텔 프론트 직원">🏨 호텔 프론트 직원 역할</option>
+        <option value="현지 택시 기사님">🚕 현지 택시 기사님 역할</option>
+        <option value="현지 쇼핑몰/드럭스토어 직원">🛍️ 쇼핑/드럭스토어 직원 역할</option>
       </select>
-      <textarea id="transInput" rows="3" placeholder="번역할 문장 입력"></textarea>
-      <button type="button" class="btn-main btn-blue" onclick="runTranslate()">✨ Gemini 번역하기</button>
-      <div class="ai-result" id="transResult"></div>
+      <textarea id="aiChatInput" rows="2" placeholder="예: 이 가게에서 제일 인기 있는 메뉴 추천해주고 주문 받아줘 / 2명인데 웨이팅 얼마나 걸려요?"></textarea>
+      <button type="button" class="btn-main btn-teal" onclick="runAiNativeReply()">🎙️ AI가 현지어로 직접 대답하기</button>
+
+      <div class="chat-bubble" id="aiChatCard">
+        <div style="font-size:11px; color:#2C697A; font-weight:bold;">🤖 AI 현지인의 대답</div>
+        <div class="native-big" id="aiChatNative"></div>
+        <div class="pron-text" id="aiChatPron"></div>
+        <div class="tip-text" id="aiChatMeaning"></div>
+        <div class="card-actions" style="margin-top:10px;">
+          <button type="button" class="chip-btn speak" onclick="speakText(lastChatNative, lastChatLangCode)">🔊 AI 대답 음성으로 듣기</button>
+        </div>
+      </div>
     </div>
   </div>
 
+  <!-- 5. 경비 -->
   <div id="sec-expense" class="section">
     <div class="card">
       <strong>총 원화 환산: <span id="totalKrw" style="color:#E08E79;">0 원</span></strong>
@@ -261,6 +332,7 @@
     <div id="expenseList"></div>
   </div>
 
+  <!-- 6. 기록 & 체크리스트 -->
   <div id="sec-diary" class="section">
     <div class="form-box">
       <input type="date" id="diaDate">
@@ -295,12 +367,26 @@
   let appData = { settings: {}, plans: [], schedules: [], expenses: [], diaries: [], checklists: [], souvenirs: [] };
   let tripType = '해외', currency = 'JPY', unitRate = 9.2, currentTripTitle = '후쿠오카 커플 여행';
   let compressedPhotoBase64 = '';
+  let lastTransNative = '', lastTransLangCode = 'ja-JP';
+  let lastChatNative = '', lastChatLangCode = 'ja-JP';
 
   function notify(msg) {
     const b = document.getElementById('statusBanner');
     b.style.display = 'block';
     b.innerText = msg;
     setTimeout(() => b.style.display = 'none', 2500);
+  }
+
+  // 브라우저 내장 원어민 음성 읽기 (TTS)
+  function speakText(text, langCode) {
+    if (!text) return notify('읽을 문장이 없습니다.');
+    if (!('speechSynthesis' in window)) return notify('이 기기에서는 음성 재생을 지원하지 않습니다.');
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = langCode || 'ja-JP';
+    utter.rate = 0.92;
+    window.speechSynthesis.speak(utter);
+    notify('🔊 현지어 발음 재생 중...');
   }
 
   function runServer(action, payloadObj, callback) {
@@ -536,12 +622,58 @@
     runServer('callGemini', { prompt: '커플 여행 코스 추천: ' + q }, t => box.innerText = t);
   }
 
+  // ① 일반 통번역 (구조화 응답 + 원어민 음성 자동 재생)
   function runTranslate() {
     const q = document.getElementById('transInput').value.trim();
     if (!q) return notify('번역할 문장을 입력하세요!');
-    const box = document.getElementById('transResult');
-    box.style.display = 'block'; box.innerText = '번역 중...';
-    runServer('callGemini', { prompt: document.getElementById('transLang').value + '로 자연스럽게 번역하고 한글 발음 표기해줘: ' + q }, t => box.innerText = t);
+    const [langCode, langName] = document.getElementById('transLang').value.split('|');
+    const tone = document.getElementById('transTone').value;
+
+    const card = document.getElementById('transCard');
+    card.style.display = 'block';
+    document.getElementById('transNativeText').innerText = '번역 중...';
+    document.getElementById('transPronText').innerText = '';
+    document.getElementById('transTipText').innerText = '';
+
+    const prompt = `해외여행 현장에서 사용할 수 있게 번역해줘. 반드시 아래 3줄 구분 형식(||| 사용)으로만 답해줘.\n목표언어: ${langName}\n상황: ${tone}\n원문: "${q}"\n\n출력형식:\n현지어문장 ||| 한국어소리발음 ||| 한줄팁`;
+
+    runServer('callGemini', { prompt }, res => {
+      const parts = res.split('|||').map(s => s.trim());
+      lastTransNative = parts[0] || res;
+      lastTransLangCode = langCode;
+      document.getElementById('transNativeText').innerText = lastTransNative;
+      document.getElementById('transPronText').innerText = parts[1] ? ('발음: ' + parts[1]) : '';
+      document.getElementById('transTipText').innerText = parts[2] || '';
+      speakText(lastTransNative, lastTransLangCode);
+    });
+  }
+
+  // ② AI가 직접 현지 언어로 대답하고 말해주는 기능
+  function runAiNativeReply() {
+    const q = document.getElementById('aiChatInput').value.trim();
+    if (!q) return notify('AI에게 물어볼 내용이나 상황을 입력하세요!');
+    const [langCode, langName] = document.getElementById('transLang').value.split('|');
+    const targetLang = langName === '한국어' ? '일본어' : langName;
+    const targetCode = langName === '한국어' ? 'ja-JP' : langCode;
+    const role = document.getElementById('aiRoleSelect').value;
+
+    const card = document.getElementById('aiChatCard');
+    card.style.display = 'block';
+    document.getElementById('aiChatNative').innerText = 'AI 현지인이 대답을 생각하고 있어요...';
+    document.getElementById('aiChatPron').innerText = '';
+    document.getElementById('aiChatMeaning').innerText = '';
+
+    const prompt = `너는 지금 해외여행지의 "${role}"이야. 한국인 여행객이 다음과 같이 말하거나 상황을 요청했어: "${q}"\n너는 단순 번역기가 아니라, 그 역할에 몰입해서 실제 현지인처럼 친절하고 자연스럽게 "${targetLang}"로 직접 대답해줘.\n반드시 아래 3줄 구분 형식(||| 사용)으로만 출력해:\n현지어_직접대답문장 ||| 한국어_소리발음 ||| 한국어_해석_및_상황설명`;
+
+    runServer('callGemini', { prompt }, res => {
+      const parts = res.split('|||').map(s => s.trim());
+      lastChatNative = parts[0] || res;
+      lastChatLangCode = targetCode;
+      document.getElementById('aiChatNative').innerText = lastChatNative;
+      document.getElementById('aiChatPron').innerText = parts[1] ? ('발음: ' + parts[1]) : '';
+      document.getElementById('aiChatMeaning').innerText = parts[2] ? ('뜻: ' + parts[2]) : '';
+      speakText(lastChatNative, lastChatLangCode);
+    });
   }
 
   function renderAll(data) {
